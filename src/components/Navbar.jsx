@@ -14,6 +14,8 @@ import {
   BookOpen,
   Library,
   Music,
+  Stethoscope,
+  Key,
   ChevronRight,
   ShieldCheck
 } from 'lucide-react';
@@ -35,10 +37,13 @@ export default function Navbar({
   deviceCount = 1,
   onOpenProfileModal,
   activeProfile,
-  ollamaOnline = false
+  ollamaOnline = false,
+  onOpenLlmSettings,
+  activeLlmLabel = 'Ollama'
 }) {
   const tabs = [
     { id: 'studio', label: '9-Min Daily Sprint', icon: Mic, badge: `Day ${currentDay}` },
+    { id: 'pathologist', label: 'AU Speech Pathologist', icon: Stethoscope, badge: 'AU Review' },
     { id: 'foundations', label: '5 Vocal Foundations', icon: Music, badge: 'Live Lab' },
     { id: 'vocabulary', label: 'Executive Lexicon', icon: BookOpen, badge: 'Vocab & Quiz' },
     { id: 'library', label: 'Reference Books', icon: Library, badge: '2 PDFs' },
@@ -300,6 +305,17 @@ export default function Navbar({
               >
                 <Type className="w-4 h-4 mr-1 text-amber-400" />
                 <span>{Math.round(fontScale * 100)}%</span>
+              </button>
+
+              {/* AI Brain & Commercial LLM API Key Button */}
+              <button
+                onClick={onOpenLlmSettings}
+                className="flex items-center justify-center min-h-[56px] px-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border-2 border-slate-700 text-slate-200 hover:text-white transition-all cursor-pointer font-bold text-xs"
+                title="Configure AI Brain (Gemini, ChatGPT, Claude, Grok, DeepSeek, Qwen, Kimi, GLM, Ollama)"
+              >
+                <Key className="w-4 h-4 text-amber-400 mr-1.5" />
+                <span className="hidden md:inline">{activeLlmLabel}</span>
+                <span className="md:hidden">AI Key</span>
               </button>
 
               {/* 3-Way Theme Toggle: Editorial Light -> Executive Dark -> AAA Contrast */}

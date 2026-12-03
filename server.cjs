@@ -1,9 +1,25 @@
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 
 const PORT = process.env.PORT || 8080;
 const DIST_DIR = path.join(__dirname, 'dist');
+
+const ALLOWED_LLM_HOSTS = new Set([
+  'generativelanguage.googleapis.com',
+  'api.openai.com',
+  'api.anthropic.com',
+  'api.x.ai',
+  'api.deepseek.com',
+  'dashscope-intl.aliyuncs.com',
+  'dashscope.aliyuncs.com',
+  'api.moonshot.ai',
+  'api.moonshot.cn',
+  'open.bigmodel.cn'
+]);
+
+const MAX_PROXY_BODY_BYTES = 25 * 1024 * 1024; // 25 MB for audio uploads
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -20,7 +36,102 @@ const MIME_TYPES = {
   '.m4a': 'audio/m4a'
 };
 
+function handleLlmProxy(req, res) {
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type'
+    });
+    res.end();
+    return;
+  }
+
+  if (req.method !== 'POST') {
+    res.writeHead(405, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Method not allowed. Use POST.' }));
+    return;
+  }
+
+  const chunks = [];
+  let totalBytes = 0;
+  let aborted = false;
+
+  req.on('data', (chunk) => {
+    totalBytes += chunk.length;
+    if (totalBytes > MAX_PROXY_BODY_BYTES) {
+      aborted = true;
+      res.writeHead(413, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Audio/request payload exceeds 25 MB limit.' }));
+      req.destroy();
+      return;
+    }
+    chunks.push(chunk);
+  });
+
+  req.on('end', () => {
+    if (aborted) return;
+    try {
+      const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      const { targetUrl, headers = {}, body } = parsed || {};
+
+      if (!targetUrl || typeof targetUrl !== 'string') {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Missing targetUrl' }));
+        return;
+      }
+
+      const urlObj = new URL(targetUrl);
+      if (urlObj.protocol !== 'https:' || !ALLOWED_LLM_HOSTS.has(urlObj.hostname)) {
+        res.writeHead(403, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: `Host not allowed by LLM proxy: ${urlObj.hostname}` }));
+        return;
+      }
+
+      const payloadString = typeof body === 'string' ? body : JSON.stringify(body || {});
+      const outHeaders = {
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(payloadString),
+        ...headers
+      };
+
+      const upstreamReq = https.request(
+        {
+          hostname: urlObj.hostname,
+          port: urlObj.port || 443,
+          path: urlObj.pathname + urlObj.search,
+          method: 'POST',
+          headers: outHeaders
+        },
+        (upstreamRes) => {
+          res.writeHead(upstreamRes.statusCode || 502, {
+            'Content-Type': upstreamRes.headers['content-type'] || 'application/json'
+          });
+          upstreamRes.pipe(res, { end: true });
+        }
+      );
+
+      upstreamReq.on('error', (err) => {
+        res.writeHead(502, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Upstream LLM provider unreachable', details: err.message }));
+      });
+
+      upstreamReq.write(payloadString);
+      upstreamReq.end();
+    } catch (err) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Invalid JSON proxy request', details: err.message }));
+    }
+  });
+}
+
 const server = http.createServer((req, res) => {
+  // 0. Stateless CORS-safe proxy for commercial LLM providers (BYOK)
+  if (req.url === '/api/llm-proxy') {
+    handleLlmProxy(req, res);
+    return;
+  }
+
   // 1. Proxy /api/ollama to local Ollama runtime (127.0.0.1:11434)
   if (req.url.startsWith('/api/ollama')) {
     const targetPath = req.url.replace(/^\/api\/ollama/, '') || '/';

@@ -1,7 +1,10 @@
 // ==============================================================================
-// Local LLaMA 3.2 Ollama Client & Executive Evaluation Engine
-// Endpoint: http://localhost:11434 (via proxy /api/ollama or direct)
+// Local LLaMA 3.2 Ollama Client & Unified Commercial LLM Evaluation Engine
+// Automatically routes to configured commercial LLM (Gemini, ChatGPT, Claude,
+// Grok, DeepSeek, Qwen, Kimi, GLM) if set, otherwise uses local Ollama.
 // ==============================================================================
+
+import { getActiveLlmProvider, generateWithCommercialLlm } from './llmClient';
 
 const OLLAMA_DEFAULT_URL = 'http://127.0.0.1:11434';
 const PROXY_URL = '/api/ollama';
@@ -61,25 +64,7 @@ export async function streamExecutiveAudit({
   onComplete,
   onError
 }) {
-  const health = await checkOllamaHealth();
-  const endpointBase = health.endpoint || PROXY_URL;
-
-  if (!health.online) {
-    // Graceful offline fallback simulation
-    const simulated = generateHeuristicAiAudit(profile, prompt, transcript);
-    let current = '';
-    const interval = setInterval(() => {
-      if (simulated.length > current.length) {
-        const nextSlice = simulated.slice(0, current.length + 12);
-        current = nextSlice;
-        onToken(current);
-      } else {
-        clearInterval(interval);
-        onComplete(simulated);
-      }
-    }, 40);
-    return;
-  }
+  const activeLlm = getActiveLlmProvider();
 
   const systemPrompt = `You are an elite Executive Hiring Committee member interviewing Rajiv (Raj) Parikh for the role of ${profile.title} at ${profile.company}.
 Candidate Background:
@@ -107,6 +92,43 @@ Provide a crisp, direct, executive-level critique organized under these 6 specif
 6. ⚡ BOARDROOM CURVEBALL QUESTION: Formulate 1 aggressive, realistic follow-up question the executive committee or board would ask next based on his answer.
 
 Be direct, constructive, and uncompromising. Write in standard markdown with bold headers.`;
+
+  // 1. If a Commercial LLM API key is configured, use it directly
+  if (activeLlm.isCommercialConfigured) {
+    try {
+      const { text } = await generateWithCommercialLlm({
+        systemInstruction: 'You are an elite Executive Hiring Committee member evaluating a VP/Director technology & cyber security leader.',
+        userPrompt: systemPrompt,
+        maxTokens: 1200,
+        temperature: 0.5
+      });
+      if (onToken) onToken(text);
+      if (onComplete) onComplete(text);
+      return;
+    } catch (err) {
+      console.warn(`${activeLlm.provider.name} audit failed, falling back:`, err);
+    }
+  }
+
+  const health = await checkOllamaHealth();
+  const endpointBase = health.endpoint || PROXY_URL;
+
+  if (!health.online) {
+    // Graceful offline fallback simulation
+    const simulated = generateHeuristicAiAudit(profile, prompt, transcript);
+    let current = '';
+    const interval = setInterval(() => {
+      if (simulated.length > current.length) {
+        const nextSlice = simulated.slice(0, current.length + 12);
+        current = nextSlice;
+        onToken(current);
+      } else {
+        clearInterval(interval);
+        onComplete(simulated);
+      }
+    }, 40);
+    return;
+  }
 
   try {
     const response = await fetch(`${endpointBase}/api/generate`, {

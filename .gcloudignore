@@ -6,4 +6,6 @@ dist-ssr/
 .next/
 .turbo/
 apps/mobile/
+pdfs/
+referencebooks/
 *.log

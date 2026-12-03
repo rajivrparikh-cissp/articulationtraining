@@ -11,11 +11,14 @@ import CandidateProfileModal from './components/CandidateProfileModal';
 import VocabularyStudio from './components/VocabularyStudio';
 import ReferenceLibrary from './components/ReferenceLibrary';
 import VocalFoundationsStudio from './components/VocalFoundationsStudio';
+import SpeechPathologistStudio from './components/SpeechPathologistStudio';
+import LlmSettingsModal from './components/LlmSettingsModal';
 import { CURRICULUM } from './data/curriculum';
 import { getCompletedDays, getTotalMinutes } from './utils/storage';
 import { useAudioDevices } from './utils/useAudioDevices';
 import { getActiveProfile, setActiveProfileId } from './data/candidateProfiles';
 import { checkOllamaHealth } from './utils/ollamaClient';
+import { getActiveLlmProvider } from './utils/llmClient';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('studio');
@@ -25,6 +28,8 @@ export default function App() {
   const [warmupOpen, setWarmupOpen] = useState(false);
   const [micModalOpen, setMicModalOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [llmModalOpen, setLlmModalOpen] = useState(false);
+  const [llmConfigVersion, setLlmConfigVersion] = useState(0);
   const [activeProfile, setActiveProfile] = useState(() => getActiveProfile());
   const [ollamaOnline, setOllamaOnline] = useState(false);
   const [themeMode, setThemeMode] = useState(() => {
@@ -116,6 +121,11 @@ export default function App() {
         onOpenProfileModal={() => setProfileModalOpen(true)}
         activeProfile={activeProfile}
         ollamaOnline={ollamaOnline}
+        onOpenLlmSettings={() => setLlmModalOpen(true)}
+        activeLlmLabel={(() => {
+          const active = getActiveLlmProvider();
+          return active.isCommercialConfigured ? active.provider.name.split(' ')[0] : 'AI Keys';
+        })()}
       />
 
       {/* Main Tab Content (Offset by 72 (18rem) on laptop/desktop for left sidebar) */}
@@ -136,6 +146,17 @@ export default function App() {
             activeProfile={activeProfile}
             onOpenProfileModal={() => setProfileModalOpen(true)}
             onOpenFoundations={() => setActiveTab('foundations')}
+          />
+        )}
+
+        {activeTab === 'pathologist' && (
+          <SpeechPathologistStudio
+            highContrast={highContrast}
+            fontScale={fontScale}
+            selectedDeviceId={audioDevices.selectedDeviceId}
+            activeProfile={activeProfile}
+            onOpenLlmSettings={() => setLlmModalOpen(true)}
+            llmConfigVersion={llmConfigVersion}
           />
         )}
 
@@ -229,6 +250,13 @@ export default function App() {
       <VocalWarmup
         isOpen={warmupOpen}
         onClose={() => setWarmupOpen(false)}
+      />
+
+      {/* Commercial LLM & API Key Settings Modal */}
+      <LlmSettingsModal
+        isOpen={llmModalOpen}
+        onClose={() => setLlmModalOpen(false)}
+        onConfigSaved={() => setLlmConfigVersion((v) => v + 1)}
       />
 
       {/* Executive Footer */}
