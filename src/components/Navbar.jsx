@@ -15,6 +15,7 @@ import {
   Library,
   Music,
   Stethoscope,
+  Compass,
   Key,
   ChevronRight,
   ShieldCheck
@@ -43,6 +44,7 @@ export default function Navbar({
 }) {
   const tabs = [
     { id: 'studio', label: '9-Min Daily Sprint', icon: Mic, badge: `Day ${currentDay}` },
+    { id: 'plan', label: 'My Personal Plan', icon: Compass, badge: 'Quiz' },
     { id: 'pathologist', label: 'AU Speech Pathologist', icon: Stethoscope, badge: 'AU Review' },
     { id: 'foundations', label: '5 Vocal Foundations', icon: Music, badge: 'Live Lab' },
     { id: 'vocabulary', label: 'Executive Lexicon', icon: BookOpen, badge: 'Vocab & Quiz' },

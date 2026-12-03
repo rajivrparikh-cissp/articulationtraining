@@ -28,7 +28,11 @@ export default function ProgressDashboard({
   completedDays, 
   onSelectDay, 
   totalMinutes,
-  selectedDeviceId = ''
+  selectedDeviceId = '',
+  curriculum = CURRICULUM,
+  weeksMeta = WEEKS_META,
+  activeTrack = 'executive',
+  onSwitchTrack
 }) {
   const [profile, setProfile] = useState(getUserProfile());
   const [showCertificate, setShowCertificate] = useState(false);
@@ -242,10 +246,48 @@ export default function ProgressDashboard({
       {/* Before/After Baseline Audio Comparison Studio */}
       <BaselineAudioComparison selectedDeviceId={selectedDeviceId} />
 
+      {/* Dual-Track Switcher Bar */}
+      {onSwitchTrack && (
+        <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+          <div>
+            <div className="text-[10px] font-black uppercase tracking-wider text-amber-400">
+              Active 28-Day Curriculum Track
+            </div>
+            <div className="text-sm font-extrabold text-white mt-0.5">
+              {activeTrack === 'career_mastery'
+                ? 'Career Articulation Mastery (4 Pillars • 28 Days)'
+                : 'Executive VP / CISO Technical Leadership (28 Days)'}
+            </div>
+          </div>
+          <div className="inline-flex rounded-2xl p-1 bg-slate-950 border border-slate-800 self-start sm:self-auto">
+            <button
+              onClick={() => onSwitchTrack('executive')}
+              className={`min-h-[44px] px-4 rounded-xl text-xs font-extrabold cursor-pointer transition-all ${
+                activeTrack === 'executive'
+                  ? 'bg-amber-400 text-slate-950'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Executive VP / CISO
+            </button>
+            <button
+              onClick={() => onSwitchTrack('career_mastery')}
+              className={`min-h-[44px] px-4 rounded-xl text-xs font-extrabold cursor-pointer transition-all ${
+                activeTrack === 'career_mastery'
+                  ? 'bg-amber-400 text-slate-950'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Career Mastery (28d)
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* 4 Weekly Breakdown Blocks */}
       <div className="space-y-6">
-        {WEEKS_META.map((w) => {
-          const weekDays = CURRICULUM.filter((d) => d.week === w.week);
+        {weeksMeta.map((w) => {
+          const weekDays = curriculum.filter((d) => d.week === w.week);
           const weekCompleted = weekDays.filter((d) => completedDays.includes(d.day)).length;
 
           return (

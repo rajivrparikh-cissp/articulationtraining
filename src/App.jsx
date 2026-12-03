@@ -13,8 +13,18 @@ import ReferenceLibrary from './components/ReferenceLibrary';
 import VocalFoundationsStudio from './components/VocalFoundationsStudio';
 import SpeechPathologistStudio from './components/SpeechPathologistStudio';
 import LlmSettingsModal from './components/LlmSettingsModal';
-import { CURRICULUM } from './data/curriculum';
-import { getCompletedDays, getTotalMinutes } from './utils/storage';
+import OnboardingWizard from './components/OnboardingWizard';
+import PersonalPlanHub from './components/PersonalPlanHub';
+import { CURRICULUM, WEEKS_META } from './data/curriculum';
+import { CAREER_MASTERY_CURRICULUM, CAREER_MASTERY_WEEKS_META } from './data/careerMasteryCurriculum';
+import {
+  getCompletedDays,
+  getTotalMinutes,
+  getPersonalPlan,
+  hasSeenOnboarding,
+  getActiveTrack,
+  saveActiveTrack
+} from './utils/storage';
 import { useAudioDevices } from './utils/useAudioDevices';
 import { getActiveProfile, setActiveProfileId } from './data/candidateProfiles';
 import { checkOllamaHealth } from './utils/ollamaClient';
@@ -30,6 +40,9 @@ export default function App() {
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [llmModalOpen, setLlmModalOpen] = useState(false);
   const [llmConfigVersion, setLlmConfigVersion] = useState(0);
+  const [onboardingOpen, setOnboardingOpen] = useState(() => !hasSeenOnboarding());
+  const [personalPlan, setPersonalPlan] = useState(() => getPersonalPlan());
+  const [activeTrack, setActiveTrack] = useState(() => getActiveTrack());
   const [activeProfile, setActiveProfile] = useState(() => getActiveProfile());
   const [ollamaOnline, setOllamaOnline] = useState(false);
   const [themeMode, setThemeMode] = useState(() => {
@@ -85,7 +98,22 @@ export default function App() {
     setActiveProfileId(profile.id);
   };
 
-  const currentDayData = CURRICULUM.find((d) => d.day === currentDayNumber) || CURRICULUM[0];
+  const handleSwitchTrack = (trackId) => {
+    setActiveTrack(trackId);
+    saveActiveTrack(trackId);
+  };
+
+  const handleOnboardingCompleted = (plan) => {
+    setPersonalPlan(plan);
+    if (plan?.recommendedTrack) {
+      handleSwitchTrack(plan.recommendedTrack);
+    }
+    setActiveTab('plan');
+  };
+
+  const activeCurriculum = activeTrack === 'career_mastery' ? CAREER_MASTERY_CURRICULUM : CURRICULUM;
+  const activeWeeksMeta = activeTrack === 'career_mastery' ? CAREER_MASTERY_WEEKS_META : WEEKS_META;
+  const currentDayData = activeCurriculum.find((d) => d.day === currentDayNumber) || activeCurriculum[0];
   const isCurrentDayDone = completedDays.includes(currentDayNumber);
 
   const activeDevice = audioDevices.devices.find((d) => d.deviceId === audioDevices.selectedDeviceId);
@@ -136,7 +164,7 @@ export default function App() {
             onSelectDay={setCurrentDayNumber}
             isCompleted={isCurrentDayDone}
             onDayCompleted={handleDayCompleted}
-            totalDays={CURRICULUM.length}
+            totalDays={activeCurriculum.length}
             highContrast={highContrast}
             fontScale={fontScale}
             selectedDeviceId={audioDevices.selectedDeviceId}
@@ -146,6 +174,21 @@ export default function App() {
             activeProfile={activeProfile}
             onOpenProfileModal={() => setProfileModalOpen(true)}
             onOpenFoundations={() => setActiveTab('foundations')}
+          />
+        )}
+
+        {activeTab === 'plan' && (
+          <PersonalPlanHub
+            personalPlan={personalPlan}
+            activeTrack={activeTrack}
+            onSwitchTrack={handleSwitchTrack}
+            onRetakeOnboarding={() => setOnboardingOpen(true)}
+            onNavigateTab={(tabId) => {
+              setActiveTab(tabId);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            highContrast={highContrast}
+            fontScale={fontScale}
           />
         )}
 
@@ -208,6 +251,10 @@ export default function App() {
             onSelectDay={handleDaySelect}
             totalMinutes={totalMinutes}
             selectedDeviceId={audioDevices.selectedDeviceId}
+            curriculum={activeCurriculum}
+            weeksMeta={activeWeeksMeta}
+            activeTrack={activeTrack}
+            onSwitchTrack={handleSwitchTrack}
           />
         )}
 
@@ -257,6 +304,13 @@ export default function App() {
         isOpen={llmModalOpen}
         onClose={() => setLlmModalOpen(false)}
         onConfigSaved={() => setLlmConfigVersion((v) => v + 1)}
+      />
+
+      {/* 4-Stage Personalized Onboarding Assessment Wizard */}
+      <OnboardingWizard
+        isOpen={onboardingOpen}
+        onClose={() => setOnboardingOpen(false)}
+        onPlanCompleted={handleOnboardingCompleted}
       />
 
       {/* Executive Footer */}

@@ -355,3 +355,63 @@ export function importAllProgressJson(jsonString) {
     return { ok: false, error: 'Could not parse JSON backup file.' };
   }
 }
+
+// ==============================================================================
+// Personal Onboarding Plan & Dual-Track Curriculum Persistence
+// ==============================================================================
+
+const PLAN_KEY = 'exec_voice_personal_plan_v1';
+const ONBOARDING_SEEN_KEY = 'exec_voice_onboarding_seen_v1';
+const TRACK_KEY = 'exec_voice_curriculum_track_v1';
+
+export function getPersonalPlan() {
+  try {
+    const raw = localStorage.getItem(PLAN_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function savePersonalPlan(plan) {
+  try {
+    localStorage.setItem(PLAN_KEY, JSON.stringify(plan));
+    localStorage.setItem(ONBOARDING_SEEN_KEY, 'true');
+  } catch {
+    // ignore
+  }
+  return plan;
+}
+
+export function hasSeenOnboarding() {
+  try {
+    return localStorage.getItem(ONBOARDING_SEEN_KEY) === 'true' || Boolean(localStorage.getItem(PLAN_KEY));
+  } catch {
+    return true;
+  }
+}
+
+export function markOnboardingSeen() {
+  try {
+    localStorage.setItem(ONBOARDING_SEEN_KEY, 'true');
+  } catch {
+    // ignore
+  }
+}
+
+export function getActiveTrack() {
+  try {
+    return localStorage.getItem(TRACK_KEY) || 'executive'; // 'executive' | 'career_mastery'
+  } catch {
+    return 'executive';
+  }
+}
+
+export function saveActiveTrack(trackId) {
+  try {
+    localStorage.setItem(TRACK_KEY, trackId);
+  } catch {
+    // ignore
+  }
+  return trackId;
+}
