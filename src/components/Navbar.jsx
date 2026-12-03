@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   Mic, 
   Calendar, 
@@ -17,6 +17,8 @@ import {
   Stethoscope,
   Compass,
   Key,
+  Menu,
+  X,
   ChevronRight,
   ShieldCheck
 } from 'lucide-react';
@@ -45,6 +47,8 @@ export default function Navbar({
   syncStatus = 'idle',
   onOpenAuthModal
 }) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   const tabs = [
     { id: 'studio', label: '9-Min Daily Sprint', icon: Mic, badge: `Day ${currentDay}` },
     { id: 'plan', label: 'My Personal Plan', icon: Compass, badge: 'Quiz' },
@@ -253,54 +257,71 @@ export default function Navbar({
               </div>
             </div>
 
-            {/* Mobile View: Brand Logo (< lg) */}
-            <div 
-              onClick={() => setActiveTab('studio')}
-              className="lg:hidden flex items-center space-x-2.5 cursor-pointer min-h-[56px]"
-              role="button"
-              tabIndex={0}
-            >
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 via-amber-400 to-amber-200 p-[1.5px] flex-shrink-0">
-                <div className="w-full h-full bg-slate-950 rounded-[9px] flex items-center justify-center">
-                  <Mic className="w-5 h-5 text-amber-400" />
+            {/* Mobile View: Compact Hamburger + Brand Logo (< lg) — Guaranteed <= 360px Fit */}
+            <div className="lg:hidden flex items-center space-x-2 min-w-0">
+              <button
+                onClick={() => setMobileMenuOpen(true)}
+                className="flex items-center justify-center w-11 h-11 rounded-xl bg-slate-900 border border-slate-700 text-white cursor-pointer flex-shrink-0"
+                aria-label="Open Navigation Menu"
+              >
+                <Menu className="w-5 h-5 text-amber-400" />
+              </button>
+              <div 
+                onClick={() => setActiveTab('studio')}
+                className="flex items-center space-x-2 cursor-pointer min-w-0"
+                role="button"
+                tabIndex={0}
+              >
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 via-amber-400 to-amber-200 p-[1.5px] flex-shrink-0">
+                  <div className="w-full h-full bg-slate-950 rounded-[8px] flex items-center justify-center">
+                    <Mic className="w-4 h-4 text-amber-400" />
+                  </div>
                 </div>
+                <span className="text-base font-extrabold text-white font-display truncate">
+                  Executive<span className="text-amber-400">Voice</span>
+                </span>
               </div>
-              <span className="text-lg font-extrabold text-white font-display">
-                Executive<span className="text-amber-400">Voice</span>
-              </span>
             </div>
 
-            {/* Accessibility Controls & Action Buttons (Present on both Desktop & Mobile) */}
-            <div className="flex items-center space-x-2 sm:space-x-3">
-              
-              {/* Mobile Target Role Button (< lg) */}
+            {/* Mobile Compact Right Actions (< lg): ONLY Sign-In + Warmup (Zero Overflow!) */}
+            <div className="lg:hidden flex items-center space-x-1.5 flex-shrink-0">
               <button
-                onClick={onOpenProfileModal}
-                className={`lg:hidden flex items-center justify-center min-h-[56px] px-3 rounded-2xl border-2 transition-all cursor-pointer font-bold text-xs ${
-                  highContrast
-                    ? 'bg-black border-white text-white'
-                    : 'bg-slate-900 border-amber-500/40 text-slate-200'
-                }`}
-                title="Target Role Settings"
+                onClick={onOpenWarmup}
+                className="flex items-center justify-center w-11 h-11 rounded-xl bg-slate-900 border border-slate-700 text-amber-400 cursor-pointer"
+                title="60-Second Vocal Warmup"
+                aria-label="60-Second Vocal Warmup"
               >
-                <Cpu className="w-4 h-4 text-amber-400 mr-1" />
-                <span className="text-[11px]">Role</span>
+                <Volume2 className="w-5 h-5" />
               </button>
-
-              {/* Mobile Microphone Button (< lg) */}
               <button
-                onClick={onOpenMicSettings}
-                className={`lg:hidden flex items-center justify-center min-h-[56px] px-3 rounded-2xl border-2 transition-all cursor-pointer font-bold text-xs ${
-                  highContrast
-                    ? 'bg-black border-white text-white'
-                    : 'bg-slate-900 border-slate-700 text-slate-200'
-                }`}
-                title="Microphone Settings"
+                onClick={onOpenAuthModal}
+                className="flex items-center justify-center h-11 px-3 rounded-xl bg-slate-900 border border-slate-700 text-white font-bold text-xs cursor-pointer"
+                title={authUser ? authUser.email : 'Sign In with Google'}
               >
-                <Mic className="w-4 h-4 text-amber-400 mr-1" />
-                <span className="text-[11px]">Mic</span>
+                {authUser ? (
+                  authUser.photoURL ? (
+                    <img
+                      src={authUser.photoURL}
+                      alt="Account"
+                      className="w-7 h-7 rounded-full border border-amber-400 object-cover"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <span className="w-7 h-7 rounded-full bg-amber-400 text-slate-950 text-xs font-black flex items-center justify-center">
+                      {(authUser.displayName || authUser.email || 'U')[0].toUpperCase()}
+                    </span>
+                  )
+                ) : (
+                  <>
+                    <User className="w-4 h-4 text-amber-400 mr-1" />
+                    <span>Sign In</span>
+                  </>
+                )}
               </button>
+            </div>
 
+            {/* Desktop Controls & Action Buttons (lg:flex) */}
+            <div className="hidden lg:flex items-center space-x-2.5">
               {/* Dynamic Font Scaler (100% - 200%) */}
               <button
                 onClick={cycleFontScale}
@@ -332,7 +353,7 @@ export default function Navbar({
                         {(authUser.displayName || authUser.email || 'U')[0].toUpperCase()}
                       </div>
                     )}
-                    <span className="hidden md:inline max-w-[96px] truncate">
+                    <span className="max-w-[96px] truncate">
                       {authUser.displayName ? authUser.displayName.split(' ')[0] : 'Account'}
                     </span>
                     <span
@@ -344,8 +365,7 @@ export default function Navbar({
                 ) : (
                   <>
                     <User className="w-4 h-4 text-amber-400 mr-1.5" />
-                    <span className="hidden md:inline">Sign In</span>
-                    <span className="md:hidden">Login</span>
+                    <span>Sign In</span>
                   </>
                 )}
               </button>
@@ -357,8 +377,7 @@ export default function Navbar({
                 title="Configure AI Brain (Gemini, ChatGPT, Claude, Grok, DeepSeek, Qwen, Kimi, GLM, Ollama)"
               >
                 <Key className="w-4 h-4 text-amber-400 mr-1.5" />
-                <span className="hidden md:inline">{activeLlmLabel}</span>
-                <span className="md:hidden">AI Key</span>
+                <span>{activeLlmLabel}</span>
               </button>
 
               {/* 3-Way Theme Toggle: Editorial Light -> Executive Dark -> AAA Contrast */}
@@ -373,7 +392,7 @@ export default function Navbar({
                 aria-label={`Current theme: ${themeMode}. Click to switch theme.`}
               >
                 <Sun className="w-4 h-4 mr-1.5 text-amber-400" />
-                <span className="hidden sm:inline">
+                <span>
                   {themeMode === 'editorial' ? 'Editorial' : themeMode === 'dark' ? 'Dark' : 'AAA'}
                 </span>
               </button>
@@ -385,49 +404,176 @@ export default function Navbar({
                 title="60-Second Vocal Resonance Warmup"
               >
                 <Volume2 className="w-4 h-4 text-amber-400 mr-1.5" />
-                <span className="hidden md:inline">60s Warmup</span>
-                <span className="md:hidden">Warmup</span>
+                <span>60s Warmup</span>
               </button>
-
             </div>
 
           </div>
-
-          {/* Mobile Only: Horizontal Scrollable Tab Bar (< lg) */}
-          <nav className="lg:hidden flex items-center space-x-2 overflow-x-auto py-2.5 pb-3" aria-label="Mobile Navigation">
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex-shrink-0 flex items-center space-x-2 min-h-[56px] px-4 rounded-2xl font-bold transition-all cursor-pointer ${
-                    isActive
-                      ? 'bg-amber-400 text-slate-950 shadow-md border-2 border-amber-300'
-                      : highContrast
-                      ? 'bg-black text-white border-2 border-slate-700'
-                      : 'bg-slate-900/80 text-slate-300 hover:text-white hover:bg-slate-800 border-2 border-slate-800'
-                  }`}
-                  style={{ fontSize: `${0.875 * fontScale}rem` }}
-                  aria-current={isActive ? 'page' : undefined}
-                >
-                  <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-slate-950' : 'text-amber-400'}`} />
-                  <span className="whitespace-nowrap">{tab.label}</span>
-                  {tab.badge && (
-                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-black ${
-                      isActive ? 'bg-slate-950 text-amber-300' : 'bg-slate-800 text-slate-200'
-                    }`}>
-                      {tab.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-
         </div>
       </header>
+
+      {/* ========================================================================= */}
+      {/* 3. MOBILE APP BOTTOM NAVIGATION BAR (< lg)                                */}
+      {/* ========================================================================= */}
+      <nav
+        className={`lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t px-2 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-1 no-print ${
+          highContrast ? 'bg-black border-white' : 'bg-slate-950/95 border-slate-800 backdrop-blur-xl'
+        }`}
+        aria-label="Mobile Bottom Navigation"
+      >
+        {[
+          { id: 'studio', label: 'Sprint', icon: Mic },
+          { id: 'plan', label: 'Plan', icon: Compass },
+          { id: 'pathologist', label: 'AU Speech', icon: Stethoscope },
+          { id: 'foundations', label: '5 Vocals', icon: Music }
+        ].map((item) => {
+          const Icon = item.icon;
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id)}
+              className={`flex flex-col items-center justify-center min-h-[52px] rounded-xl text-[10px] font-bold cursor-pointer transition-all ${
+                isActive ? 'bg-amber-400 text-slate-950' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Icon className={`w-5 h-5 mb-0.5 ${isActive ? 'text-slate-950' : 'text-amber-400'}`} />
+              <span className="truncate max-w-full px-0.5">{item.label}</span>
+            </button>
+          );
+        })}
+        <button
+          onClick={() => setMobileMenuOpen(true)}
+          className="flex flex-col items-center justify-center min-h-[52px] rounded-xl text-[10px] font-bold text-slate-400 hover:text-white cursor-pointer"
+        >
+          <Menu className="w-5 h-5 mb-0.5 text-amber-400" />
+          <span>More</span>
+        </button>
+      </nav>
+
+      {/* ========================================================================= */}
+      {/* 4. MOBILE SLIDE-OUT FULL NAVIGATION & SETTINGS DRAWER (< lg)              */}
+      {/* ========================================================================= */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div
+            className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside className="relative w-[86vw] max-w-sm h-full bg-slate-950 border-r border-slate-800 flex flex-col justify-between overflow-y-auto z-10 p-5 space-y-5">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                <div className="flex items-center space-x-2.5">
+                  <Mic className="w-5 h-5 text-amber-400" />
+                  <span className="text-lg font-extrabold text-white font-display">
+                    Executive<span className="text-amber-400">Voice</span>
+                  </span>
+                </div>
+                <button
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center text-white cursor-pointer"
+                  aria-label="Close Menu"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* All 9 Curriculum Tabs */}
+              <div className="space-y-1.5">
+                <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-2">
+                  Training Studios
+                </div>
+                {tabs.map((tab) => {
+                  const Icon = tab.icon;
+                  const isActive = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => {
+                        setActiveTab(tab.id);
+                        setMobileMenuOpen(false);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className={`w-full flex items-center justify-between min-h-[48px] px-3.5 rounded-xl font-bold text-xs cursor-pointer border ${
+                        isActive
+                          ? 'bg-amber-400 text-slate-950 border-amber-300'
+                          : 'bg-slate-900/70 text-slate-200 border-slate-800'
+                      }`}
+                    >
+                      <span className="flex items-center space-x-2.5 truncate">
+                        <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-slate-950' : 'text-amber-400'}`} />
+                        <span className="truncate">{tab.label}</span>
+                      </span>
+                      {tab.badge && (
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-black ${
+                          isActive ? 'bg-slate-950 text-amber-300' : 'bg-slate-800 text-slate-300'
+                        }`}>
+                          {tab.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Quick Settings Grid (Role, Mic, AI Keys, Theme, Font Size) */}
+              <div className="space-y-2 pt-3 border-t border-slate-800">
+                <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-2">
+                  Device, AI &amp; Display Settings
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onOpenLlmSettings();
+                    }}
+                    className="min-h-[48px] px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white flex items-center space-x-2 cursor-pointer"
+                  >
+                    <Key className="w-4 h-4 text-amber-400 flex-shrink-0" />
+                    <span className="truncate">{activeLlmLabel}</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onOpenMicSettings();
+                    }}
+                    className="min-h-[48px] px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white flex items-center space-x-2 cursor-pointer"
+                  >
+                    <Mic className="w-4 h-4 text-amber-400 flex-shrink-0" />
+                    <span className="truncate">Mic ({deviceCount})</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onOpenProfileModal();
+                    }}
+                    className="min-h-[48px] px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white flex items-center space-x-2 cursor-pointer"
+                  >
+                    <Cpu className="w-4 h-4 text-amber-400 flex-shrink-0" />
+                    <span className="truncate">Target Role</span>
+                  </button>
+                  <button
+                    onClick={onCycleTheme}
+                    className="min-h-[48px] px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white flex items-center space-x-2 cursor-pointer"
+                  >
+                    <Sun className="w-4 h-4 text-amber-400 flex-shrink-0" />
+                    <span className="truncate">
+                      {themeMode === 'editorial' ? 'Editorial' : themeMode === 'dark' ? 'Dark' : 'AAA'}
+                    </span>
+                  </button>
+                  <button
+                    onClick={cycleFontScale}
+                    className="col-span-2 min-h-[48px] px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white flex items-center justify-center space-x-2 cursor-pointer"
+                  >
+                    <Type className="w-4 h-4 text-amber-400" />
+                    <span>Text Size: {Math.round(fontScale * 100)}% (Tap to Scale)</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
     </>
   );
 }
