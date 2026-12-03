@@ -15,6 +15,7 @@ import SpeechPathologistStudio from './components/SpeechPathologistStudio';
 import LlmSettingsModal from './components/LlmSettingsModal';
 import OnboardingWizard from './components/OnboardingWizard';
 import PersonalPlanHub from './components/PersonalPlanHub';
+import AuthAccountModal from './components/AuthAccountModal';
 import { CURRICULUM, WEEKS_META } from './data/curriculum';
 import { CAREER_MASTERY_CURRICULUM, CAREER_MASTERY_WEEKS_META } from './data/careerMasteryCurriculum';
 import {
@@ -29,6 +30,17 @@ import { useAudioDevices } from './utils/useAudioDevices';
 import { getActiveProfile, setActiveProfileId } from './data/candidateProfiles';
 import { checkOllamaHealth } from './utils/ollamaClient';
 import { getActiveLlmProvider } from './utils/llmClient';
+import {
+  subscribeToAuth,
+  signInWithGoogle,
+  signOutGoogle,
+  pullUserProgressFromCloud,
+  pushUserProgressToCloud,
+  collectLocalProgressSnapshot,
+  applyProgressSnapshotToLocal,
+  getUserLocalSnapshot,
+  saveUserLocalSnapshot
+} from './utils/firebaseAuth';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('studio');
@@ -44,6 +56,13 @@ export default function App() {
   const [personalPlan, setPersonalPlan] = useState(() => getPersonalPlan());
   const [activeTrack, setActiveTrack] = useState(() => getActiveTrack());
   const [activeProfile, setActiveProfile] = useState(() => getActiveProfile());
+  const [authUser, setAuthUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authError, setAuthError] = useState('');
+  const [syncStatus, setSyncStatus] = useState('idle'); // 'idle' | 'syncing' | 'synced' | 'local-only' | 'error'
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
+  const [userSessionKey, setUserSessionKey] = useState('guest');
   const [ollamaOnline, setOllamaOnline] = useState(false);
   const [themeMode, setThemeMode] = useState(() => {
     try {
@@ -68,10 +87,27 @@ export default function App() {
   // Global Audio Input Device Management & Diagnostics
   const audioDevices = useAudioDevices();
 
-  useEffect(() => {
-    const completed = getCompletedDays();
-    setCompletedDays(completed);
+  const refreshLocalStateFromStorage = () => {
+    setCompletedDays(getCompletedDays());
     setTotalMinutes(getTotalMinutes());
+    setPersonalPlan(getPersonalPlan());
+    setActiveTrack(getActiveTrack());
+  };
+
+  const syncCurrentUserToCloud = async (targetUser = authUser) => {
+    if (!targetUser) return;
+    setSyncStatus('syncing');
+    const res = await pushUserProgressToCloud(targetUser);
+    if (res.ok && res.cloudSyncAvailable) {
+      setSyncStatus('synced');
+      setLastSyncedAt(res.updatedAt || new Date().toISOString());
+    } else {
+      setSyncStatus('local-only');
+    }
+  };
+
+  useEffect(() => {
+    refreshLocalStateFromStorage();
 
     // Check Ollama LLaMA 3.2 connectivity
     checkOllamaHealth().then((health) => {
@@ -79,7 +115,92 @@ export default function App() {
     }).catch(() => {
       setOllamaOnline(false);
     });
+
+    // Subscribe to Firebase Google Auth state & hydrate unique user profile
+    const unsub = subscribeToAuth(async (user) => {
+      setAuthUser(user || null);
+      setAuthLoading(false);
+
+      if (user) {
+        setSyncStatus('syncing');
+        const cloud = await pullUserProgressFromCloud(user);
+        if (cloud.ok && cloud.progress && Object.keys(cloud.progress).length > 0) {
+          applyProgressSnapshotToLocal(cloud.progress, true);
+          saveUserLocalSnapshot(user.uid, cloud.progress);
+          refreshLocalStateFromStorage();
+          setSyncStatus('synced');
+          setLastSyncedAt(cloud.updatedAt || new Date().toISOString());
+        } else {
+          const localSnap = getUserLocalSnapshot(user.uid);
+          if (localSnap && Object.keys(localSnap).length > 0) {
+            applyProgressSnapshotToLocal(localSnap, true);
+            refreshLocalStateFromStorage();
+          }
+          // Seed cloud profile for this newly signed-in user
+          const pushRes = await pushUserProgressToCloud(user);
+          if (pushRes.ok && pushRes.cloudSyncAvailable) {
+            setSyncStatus('synced');
+            setLastSyncedAt(pushRes.updatedAt || new Date().toISOString());
+          } else {
+            setSyncStatus('local-only');
+          }
+        }
+        setUserSessionKey(user.uid);
+      } else {
+        setSyncStatus('idle');
+        setUserSessionKey('guest');
+      }
+    });
+
+    return () => unsub();
   }, []);
+
+  // Periodic & tab-hide auto-sync when signed in
+  useEffect(() => {
+    if (!authUser) return;
+    const interval = setInterval(() => {
+      syncCurrentUserToCloud(authUser);
+    }, 45000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        syncCurrentUserToCloud(authUser);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [authUser]);
+
+  const handleSignInGoogle = async () => {
+    setAuthError('');
+    try {
+      await signInWithGoogle();
+      setAuthModalOpen(false);
+    } catch (err) {
+      setAuthError(err?.message || 'Google Sign-In was cancelled or blocked by popup blocker.');
+    }
+  };
+
+  const handleSignOutGoogle = async () => {
+    setAuthError('');
+    try {
+      if (authUser) {
+        // Save current user's latest snapshot before signing out
+        const snap = collectLocalProgressSnapshot();
+        saveUserLocalSnapshot(authUser.uid, snap);
+        await pushUserProgressToCloud(authUser, snap);
+      }
+      await signOutGoogle();
+      // Reset active workspace to clean guest state so next user starts isolated
+      applyProgressSnapshotToLocal({}, true);
+      refreshLocalStateFromStorage();
+      setUserSessionKey(`guest-${Date.now()}`);
+    } catch (err) {
+      setAuthError(err?.message || 'Unable to sign out right now.');
+    }
+  };
 
   const handleDaySelect = (dayNum) => {
     setCurrentDayNumber(dayNum);
@@ -91,6 +212,7 @@ export default function App() {
     const updated = getCompletedDays();
     setCompletedDays([...updated]);
     setTotalMinutes(getTotalMinutes());
+    if (authUser) syncCurrentUserToCloud(authUser);
   };
 
   const handleSelectProfile = (profile) => {
@@ -101,6 +223,7 @@ export default function App() {
   const handleSwitchTrack = (trackId) => {
     setActiveTrack(trackId);
     saveActiveTrack(trackId);
+    if (authUser) syncCurrentUserToCloud(authUser);
   };
 
   const handleOnboardingCompleted = (plan) => {
@@ -109,6 +232,7 @@ export default function App() {
       handleSwitchTrack(plan.recommendedTrack);
     }
     setActiveTab('plan');
+    if (authUser) syncCurrentUserToCloud(authUser);
   };
 
   const activeCurriculum = activeTrack === 'career_mastery' ? CAREER_MASTERY_CURRICULUM : CURRICULUM;
@@ -154,10 +278,13 @@ export default function App() {
           const active = getActiveLlmProvider();
           return active.isCommercialConfigured ? active.provider.name.split(' ')[0] : 'AI Keys';
         })()}
+        authUser={authUser}
+        syncStatus={syncStatus}
+        onOpenAuthModal={() => setAuthModalOpen(true)}
       />
 
       {/* Main Tab Content (Offset by 72 (18rem) on laptop/desktop for left sidebar) */}
-      <main className="flex-1 pb-16 lg:pl-72">
+      <main key={userSessionKey} className="flex-1 pb-16 lg:pl-72">
         {activeTab === 'studio' && (
           <DailyStudio
             dayData={currentDayData}
@@ -311,6 +438,20 @@ export default function App() {
         isOpen={onboardingOpen}
         onClose={() => setOnboardingOpen(false)}
         onPlanCompleted={handleOnboardingCompleted}
+      />
+
+      {/* Google Authentication & Per-User Cloud Sync Modal */}
+      <AuthAccountModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        authUser={authUser}
+        authLoading={authLoading}
+        syncStatus={syncStatus}
+        lastSyncedAt={lastSyncedAt}
+        authError={authError}
+        onSignInGoogle={handleSignInGoogle}
+        onSignOutGoogle={handleSignOutGoogle}
+        onSyncNow={() => syncCurrentUserToCloud(authUser)}
       />
 
       {/* Executive Footer */}

@@ -40,7 +40,10 @@ export default function Navbar({
   activeProfile,
   ollamaOnline = false,
   onOpenLlmSettings,
-  activeLlmLabel = 'Ollama'
+  activeLlmLabel = 'Ollama',
+  authUser = null,
+  syncStatus = 'idle',
+  onOpenAuthModal
 }) {
   const tabs = [
     { id: 'studio', label: '9-Min Daily Sprint', icon: Mic, badge: `Day ${currentDay}` },
@@ -307,6 +310,44 @@ export default function Navbar({
               >
                 <Type className="w-4 h-4 mr-1 text-amber-400" />
                 <span>{Math.round(fontScale * 100)}%</span>
+              </button>
+
+              {/* Google Account / Sign-In Button */}
+              <button
+                onClick={onOpenAuthModal}
+                className="flex items-center justify-center min-h-[56px] px-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border-2 border-slate-700 text-slate-200 hover:text-white transition-all cursor-pointer font-bold text-xs"
+                title={authUser ? `Signed in as ${authUser.email} (${syncStatus})` : 'Sign in with Google to save & sync your personal progress'}
+              >
+                {authUser ? (
+                  <div className="flex items-center space-x-2">
+                    {authUser.photoURL ? (
+                      <img
+                        src={authUser.photoURL}
+                        alt={authUser.displayName || 'Account'}
+                        className="w-6 h-6 rounded-full border border-amber-400 object-cover"
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : (
+                      <div className="w-6 h-6 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black flex items-center justify-center">
+                        {(authUser.displayName || authUser.email || 'U')[0].toUpperCase()}
+                      </div>
+                    )}
+                    <span className="hidden md:inline max-w-[96px] truncate">
+                      {authUser.displayName ? authUser.displayName.split(' ')[0] : 'Account'}
+                    </span>
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        syncStatus === 'synced' ? 'bg-emerald-400' : syncStatus === 'syncing' ? 'bg-amber-400 animate-pulse' : 'bg-slate-400'
+                      }`}
+                    />
+                  </div>
+                ) : (
+                  <>
+                    <User className="w-4 h-4 text-amber-400 mr-1.5" />
+                    <span className="hidden md:inline">Sign In</span>
+                    <span className="md:hidden">Login</span>
+                  </>
+                )}
               </button>
 
               {/* AI Brain & Commercial LLM API Key Button */}

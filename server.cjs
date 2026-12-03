@@ -6,6 +6,10 @@ const path = require('path');
 const PORT = process.env.PORT || 8080;
 const DIST_DIR = path.join(__dirname, 'dist');
 
+const GCP_PROJECT_ID = process.env.GCP_PROJECT_ID || 'passiveincome01';
+const FIREBASE_WEB_API_KEY =
+  process.env.FIREBASE_WEB_API_KEY || 'AIzaSyDgUMPfWwTSrSz0Zw1aVtunBi5ASPf1KQs';
+
 const ALLOWED_LLM_HOSTS = new Set([
   'generativelanguage.googleapis.com',
   'api.openai.com',
@@ -35,6 +39,191 @@ const MIME_TYPES = {
   '.webm': 'audio/webm',
   '.m4a': 'audio/m4a'
 };
+
+// Cached GCE Metadata Server OAuth Token for Cloud Run -> Firestore REST calls
+let cachedGcpToken = null;
+let cachedGcpTokenExpiry = 0;
+
+async function getGcpMetadataAccessToken() {
+  const now = Date.now();
+  if (cachedGcpToken && now < cachedGcpTokenExpiry - 60000) {
+    return cachedGcpToken;
+  }
+  try {
+    const res = await fetch(
+      'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token',
+      { headers: { 'Metadata-Flavor': 'Google' }, signal: AbortSignal.timeout(2500) }
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (data?.access_token) {
+      cachedGcpToken = data.access_token;
+      cachedGcpTokenExpiry = now + (data.expires_in || 3000) * 1000;
+      return cachedGcpToken;
+    }
+  } catch {
+    // Running outside GCP (e.g. local laptop)
+  }
+  return null;
+}
+
+async function verifyFirebaseIdToken(idToken) {
+  if (!idToken) return null;
+  const res = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(FIREBASE_WEB_API_KEY)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken })
+    }
+  );
+  if (!res.ok) return null;
+  const data = await res.json();
+  const user = data?.users?.[0];
+  if (!user || !user.localId) return null;
+  return {
+    uid: user.localId,
+    email: user.email || '',
+    displayName: user.displayName || '',
+    photoUrl: user.photoUrl || ''
+  };
+}
+
+function readRequestBody(req, maxBytes = 2 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let total = 0;
+    req.on('data', (c) => {
+      total += c.length;
+      if (total > maxBytes) {
+        reject(new Error('Payload too large'));
+        req.destroy();
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+async function handleUserProgressApi(req, res) {
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, PUT, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+    });
+    res.end();
+    return;
+  }
+
+  const authHeader = req.headers.authorization || '';
+  const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const verifiedUser = await verifyFirebaseIdToken(idToken);
+  if (!verifiedUser) {
+    res.writeHead(401, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Invalid or expired Google authentication token.' }));
+    return;
+  }
+
+  const gcpToken = await getGcpMetadataAccessToken();
+  if (!gcpToken) {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(
+      JSON.stringify({
+        cloudSyncAvailable: false,
+        uid: verifiedUser.uid,
+        progress: null
+      })
+    );
+    return;
+  }
+
+  const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+    GCP_PROJECT_ID
+  )}/databases/(default)/documents/executive_voice_users/${encodeURIComponent(verifiedUser.uid)}`;
+
+  if (req.method === 'GET') {
+    try {
+      const fsRes = await fetch(docUrl, {
+        headers: { Authorization: `Bearer ${gcpToken}` }
+      });
+      if (fsRes.status === 404) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ cloudSyncAvailable: true, uid: verifiedUser.uid, progress: null }));
+        return;
+      }
+      if (!fsRes.ok) {
+        const errText = await fsRes.text();
+        res.writeHead(502, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Firestore read error', details: errText }));
+        return;
+      }
+      const doc = await fsRes.json();
+      const progressStr = doc?.fields?.progressJson?.stringValue || null;
+      const updatedAt = doc?.fields?.updatedAt?.stringValue || null;
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          cloudSyncAvailable: true,
+          uid: verifiedUser.uid,
+          updatedAt,
+          progress: progressStr ? JSON.parse(progressStr) : null
+        })
+      );
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: err.message }));
+    }
+    return;
+  }
+
+  if (req.method === 'PUT') {
+    try {
+      const raw = await readRequestBody(req);
+      const parsed = JSON.parse(raw || '{}');
+      const nowIso = new Date().toISOString();
+
+      const firestoreBody = {
+        fields: {
+          uid: { stringValue: verifiedUser.uid },
+          email: { stringValue: verifiedUser.email },
+          displayName: { stringValue: verifiedUser.displayName },
+          photoUrl: { stringValue: verifiedUser.photoUrl },
+          updatedAt: { stringValue: nowIso },
+          progressJson: { stringValue: JSON.stringify(parsed.progress || {}) }
+        }
+      };
+
+      const fsRes = await fetch(docUrl, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${gcpToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(firestoreBody)
+      });
+
+      if (!fsRes.ok) {
+        const errText = await fsRes.text();
+        res.writeHead(502, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Firestore write error', details: errText }));
+        return;
+      }
+
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, cloudSyncAvailable: true, updatedAt: nowIso }));
+    } catch (err) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: err.message }));
+    }
+    return;
+  }
+
+  res.writeHead(405, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify({ error: 'Method not allowed' }));
+}
 
 function handleLlmProxy(req, res) {
   if (req.method === 'OPTIONS') {
@@ -126,13 +315,19 @@ function handleLlmProxy(req, res) {
 }
 
 const server = http.createServer((req, res) => {
-  // 0. Stateless CORS-safe proxy for commercial LLM providers (BYOK)
+  // 0. Per-User Google Auth & Cloud Firestore Progress Sync API
+  if (req.url === '/api/user/progress') {
+    handleUserProgressApi(req, res);
+    return;
+  }
+
+  // 1. Stateless CORS-safe proxy for commercial LLM providers (BYOK)
   if (req.url === '/api/llm-proxy') {
     handleLlmProxy(req, res);
     return;
   }
 
-  // 1. Proxy /api/ollama to local Ollama runtime (127.0.0.1:11434)
+  // 2. Proxy /api/ollama to local Ollama runtime (127.0.0.1:11434)
   if (req.url.startsWith('/api/ollama')) {
     const targetPath = req.url.replace(/^\/api\/ollama/, '') || '/';
     const proxyHeaders = { ...req.headers, host: '127.0.0.1:11434' };
@@ -160,7 +355,7 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // 2. Serve static SPA files
+  // 3. Serve static SPA files
   const urlPath = req.url.split('?')[0];
   let filePath = path.join(DIST_DIR, urlPath);
 
