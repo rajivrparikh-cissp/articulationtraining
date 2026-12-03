@@ -593,28 +593,27 @@ export const CURRICULUM = [
   {
     day: 22,
     week: 4,
-    title: "Rapid-Fire Executive Drills (10 Questions in 5 Minutes)",
-    category: "Thought Structuring",
-    tagline: "When senior leaders interview you, they test your reaction speed and mental agility.",
-    objective: "Condition your cognitive reflexes to answer 10 diverse leadership questions in 30 seconds each, with zero preambles or filler words.",
-    coreInsight: "Senior executives often test candidates with rapid-fire questions to see if their answers are rehearsed scripts or deeply internalized leadership principles.",
+    title: "Harness Engineering & Resilience Architecture (AI Evals, Chaos & CPS 230)",
+    category: "Resilience & AI Architecture",
+    tagline: "Amateurs test software manually. Executives engineer automated harnesses that prove resilience to regulators and shareholders.",
+    objective: "Articulate how your leadership deploys Harness Engineering across AI model evaluations, automated chaos fault-injection, and APRA CPS 230 operational resilience.",
+    coreInsight: "When speaking to C-suite and Board members, you do not talk about unit tests or manual QA. You articulate Harness Engineering: automated, deterministic verification sandboxes that continuously validate AI safety, third-party vendor dependencies, and core banking rails under active stress.",
     framework: {
-      name: "The Bullet Stance Technique",
+      name: "The 3-Tier Executive Harness Matrix",
       steps: [
-        { name: "1. No Preamble", desc: "Zero seconds spent saying 'Good question' or 'Let me see'." },
-        { name: "2. The Instant Anchor", desc: "Deliver the direct thesis in sentence 1." },
-        { name: "3. The Proof Metric", desc: "Deliver the evidence in sentence 2." },
-        { name: "4. The Stop", desc: "Halt at sentence 3." }
+        { name: "1. AI & Agentic Evaluation Harness (30s)", desc: "Automated regression harnesses benchmarking prompt drift, hallucination boundaries, latency SLAs, and regulatory safety guardrails before models hit production." },
+        { name: "2. Chaos & Fault-Injection Harness (35s)", desc: "Automated resilience engines that simulate third-party vendor collapses and cloud outages to prove compliance with APRA CPS 230 operational tolerance." },
+        { name: "3. The Commercial ROI & Governance Anchor (25s)", desc: "Quantifying how harness engineering compressed change failure rates from 18% to <0.5%, unlocking regulatory approval and customer trust." }
       ]
     },
-    practicePrompt: "Practice answering: 1) What is your #1 management metric? 2) How do you handle an underperforming leader? 3) Remote or in-office? Give 30-second responses with zero fluff.",
+    practicePrompt: "Answer: 'How do you ensure our enterprise systems and customer-facing AI deployments remain resilient under strict APRA CPS 230 regulatory scrutiny?' Deploy the 3-Tier Harness Engineering Matrix.",
     managerVsLeader: {
-      manager: "Spends 25 seconds qualifying their opinion and only 5 seconds answering.",
-      leader: "Delivers direct, high-conviction responses in 20 seconds, pausing calmly for the next question."
+      manager: "We have QA testers who test features before deployment, and we do an annual disaster recovery checklist exercise to show the auditors.",
+      leader: "We institutionalized a comprehensive Harness Engineering paradigm. For our AI capabilities, deterministic evaluation harnesses benchmark prompt outputs against compliance guardrails on every CI/CD commit. Across our core infrastructure, automated chaos harnesses continuously inject synthetic vendor outages to prove APRA CPS 230 operational resilience, reducing critical incident dwell time by 75% and safeguarding $850M in transactional volume."
     },
     keyWatchouts: [
-      "Do not give paragraph answers when a bullet answer is demanded",
-      "Embrace brevity as the highest form of executive respect"
+      "Never speak about testing as manual checking; frame Harness Engineering as an architectural moat and business enabler",
+      "Connect automated harnesses directly to regulatory assurance (APRA CPS 230/234) and enterprise risk reduction"
     ]
   },
   {

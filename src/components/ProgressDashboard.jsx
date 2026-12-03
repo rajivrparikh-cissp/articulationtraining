@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { 
   CheckCircle, 
   Circle, 
@@ -6,24 +6,35 @@ import {
   Flame, 
   Calendar, 
   Download, 
+  Upload,
   ArrowRight, 
   Clock, 
   Check, 
   Sparkles,
-  Printer
+  Printer,
+  ShieldCheck
 } from 'lucide-react';
 import { CURRICULUM, WEEKS_META } from '../data/curriculum';
-import { getUserProfile, saveUserProfile } from '../utils/storage';
+import {
+  getUserProfile,
+  saveUserProfile,
+  exportAllProgressJson,
+  importAllProgressJson
+} from '../utils/storage';
+import BaselineAudioComparison from './BaselineAudioComparison';
 import confetti from 'canvas-confetti';
 
 export default function ProgressDashboard({ 
   completedDays, 
   onSelectDay, 
-  totalMinutes 
+  totalMinutes,
+  selectedDeviceId = ''
 }) {
   const [profile, setProfile] = useState(getUserProfile());
   const [showCertificate, setShowCertificate] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
+  const [backupNotice, setBackupNotice] = useState('');
+  const fileInputRef = useRef(null);
 
   const completedCount = completedDays.length;
   const progressPercent = Math.min(100, Math.round((completedCount / 28) * 100));
@@ -69,6 +80,40 @@ export default function ProgressDashboard({
       spread: 80,
       origin: { y: 0.5 }
     });
+  };
+
+  const handleExportJsonBackup = () => {
+    const json = exportAllProgressJson();
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ExecutiveVoice_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setBackupNotice('Backup exported! Keep this JSON file to restore your progress on any browser.');
+    setTimeout(() => setBackupNotice(''), 4500);
+  };
+
+  const handleImportJsonBackup = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = importAllProgressJson(String(reader.result || ''));
+      if (res.ok) {
+        setBackupNotice(`Restored ${res.restoredKeys} progress records. Reloading to apply...`);
+        setTimeout(() => window.location.reload(), 1000);
+      } else {
+        setBackupNotice(res.error || 'Import failed.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const handlePrintProgress = () => {
+    window.print();
   };
 
   return (
@@ -148,7 +193,54 @@ export default function ProgressDashboard({
             style={{ width: `${progressPercent}%` }}
           />
         </div>
+
+        {/* Local-First Backup Portability & Print Strip */}
+        <div className="mt-5 pt-4 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+          <div className="flex items-center space-x-2 text-xs text-slate-400">
+            <ShieldCheck className="w-4 h-4 text-amber-400 flex-shrink-0" />
+            <span>Your progress stays 100% private on-device. Back up or print anytime:</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={handleExportJsonBackup}
+              className="min-h-[44px] px-3.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-amber-400" />
+              <span>Export Backup (.json)</span>
+            </button>
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              className="min-h-[44px] px-3.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5 text-amber-400" />
+              <span>Import Backup</span>
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              onChange={handleImportJsonBackup}
+              className="hidden"
+            />
+            <button
+              onClick={handlePrintProgress}
+              className="min-h-[44px] px-3.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5 text-amber-400" />
+              <span>Print Summary</span>
+            </button>
+          </div>
+        </div>
+
+        {backupNotice && (
+          <div className="mt-3 p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-xs font-semibold text-emerald-300 no-print">
+            {backupNotice}
+          </div>
+        )}
       </div>
+
+      {/* Before/After Baseline Audio Comparison Studio */}
+      <BaselineAudioComparison selectedDeviceId={selectedDeviceId} />
 
       {/* 4 Weekly Breakdown Blocks */}
       <div className="space-y-6">

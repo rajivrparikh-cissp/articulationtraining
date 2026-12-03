@@ -32,6 +32,7 @@ import { saveCompletedDay, saveDayNotes, getDayNotes } from '../utils/storage';
 import { getMicrophoneStream } from '../utils/useAudioDevices';
 import { streamExecutiveAudit } from '../utils/ollamaClient';
 import { getDailyWordsForDay } from '../data/executiveVocabulary';
+import QuickPracticeHub from './QuickPracticeHub';
 
 const PHASES = [
   {
@@ -76,7 +77,8 @@ export default function DailyStudio({
   onSelectDevice,
   onOpenMicSettings,
   activeProfile,
-  onOpenProfileModal
+  onOpenProfileModal,
+  onOpenFoundations
 }) {
   const [totalSeconds, setTotalSeconds] = useState(0); // 0 to 540 seconds (9 mins)
   const [timerRunning, setTimerRunning] = useState(false);
@@ -494,6 +496,9 @@ export default function DailyStudio({
         </div>
       )}
 
+      {/* Instant 30-Second Quick Practice & 6 Executive Scenarios */}
+      <QuickPracticeHub highContrast={highContrast} fontScale={fontScale} />
+
       {/* Day Header & Navigation Bar */}
       <div className={`flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-6 border-2 rounded-2xl backdrop-blur-xl ${
         highContrast ? 'bg-black border-slate-700' : 'bg-slate-900/80 border-slate-800'
@@ -557,6 +562,28 @@ export default function DailyStudio({
           </button>
         </div>
       </div>
+
+      {/* 5 Vocal Foundations Quick-Launch Strip */}
+      {onOpenFoundations && (
+        <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3.5 rounded-2xl border ${
+          highContrast ? 'bg-black border-white text-white' : 'bg-slate-900/70 border-amber-500/30 text-slate-200'
+        }`}>
+          <div className="flex items-center space-x-3">
+            <Volume2 className="w-5 h-5 text-amber-400 flex-shrink-0" />
+            <div className="text-xs">
+              <span className="font-extrabold text-amber-300 uppercase tracking-wider">5 Vocal Foundations Check: </span>
+              <span className="text-slate-300">Rate Modulation • Level 5 Volume • 88-Key Melody • Facial Tonality • Strategic Pausing</span>
+            </div>
+          </div>
+          <button
+            onClick={onOpenFoundations}
+            className="min-h-[44px] px-4 rounded-xl bg-amber-400/15 hover:bg-amber-400 text-amber-300 hover:text-slate-950 border border-amber-400/40 font-extrabold text-xs flex items-center justify-center space-x-1.5 cursor-pointer flex-shrink-0 transition-all"
+          >
+            <span>Tune Voice Live</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* 9-Minute Protocol HUD Timer */}
       <div className={`relative overflow-hidden rounded-3xl border-2 p-6 sm:p-8 shadow-2xl ${

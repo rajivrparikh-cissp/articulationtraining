@@ -98,11 +98,13 @@ Interview Question Asked:
 Candidate's Spoken Answer (Transcribed):
 "${transcript || '(The candidate remained silent or spoke too briefly.)'}"
 
-Provide a crisp, direct, executive-level critique organized under these 4 specific headings:
+Provide a crisp, direct, executive-level critique organized under these 6 specific headings:
 1. 🎯 ALTITUDE & EXECUTIVE PRESENCE: Did Rajiv communicate at the ${profile.altitude} level (business risk, governance, commercial impact) or get lost in engineering weeds?
 2. 📐 PREP & THOUGHT STRUCTURE: Did he deliver a sharp point upfront, followed by quantifiable metrics, and close with a definitive takeaway?
-3. 🛡️ CONVICTION & RISK OWNERSHIP: Evaluate tone for decisive ownership versus defensive hedging.
-4. ⚡ BOARDROOM CURVEBALL QUESTION: Formulate 1 aggressive, realistic follow-up question the executive committee or board would ask next based on his answer.
+3. 🎙️ 5 VOCAL FOUNDATIONS (RATE, VOLUME, PITCH, TONALITY, PAUSING): Based on the cadence, phrasing, sentence length, and emotional color of the transcript, advise where Rajiv should speed up for passion, slow down for profundity, project at Level 5 authority, add melodic pitch contrast, match facial tonality, and insert 2-second strategic pauses.
+4. 🛡️ CONVICTION & RISK OWNERSHIP: Evaluate tone for decisive ownership versus defensive hedging.
+5. 🛠️ HARNESS ENGINEERING & AUTOMATED VERIFICATION: Does Rajiv rely on manual checks or articulate automated test harnesses (deterministic AI evaluation benches, prompt regression, chaos injection, continuous resilience under APRA CPS 230)?
+6. ⚡ BOARDROOM CURVEBALL QUESTION: Formulate 1 aggressive, realistic follow-up question the executive committee or board would ask next based on his answer.
 
 Be direct, constructive, and uncompromising. Write in standard markdown with bold headers.`;
 
@@ -172,6 +174,7 @@ function generateHeuristicAiAudit(profile, prompt, transcript) {
   const wordCount = transcript ? transcript.trim().split(/\s+/).length : 0;
   const hasNumbers = /\d+|%|million|cba|downer|apra|cps/i.test(transcript);
   const isTooShort = wordCount < 30;
+  const mentionsHarness = /harness|eval|chaos|automated|cps 230|resilience|deterministic/i.test(transcript);
 
   return `### 🎯 Altitude & Executive Presence (${profile.company} - ${profile.altitude})
 ${isTooShort 
@@ -185,8 +188,16 @@ ${wordCount > 50
   ? "Your structure maintained the PREP cadence. Ensure your final sentence acts as an anchor takeaway that directly answers the strategic mandate of the prompt."
   : "Deliver your headline point within the first 5 seconds. Avoid introductory conversational ramp-ups."}
 
+### 🎙️ 5 Vocal Foundations (Rate, Volume, Pitch, Tonality, Pausing)
+Treat your voice like an 88-key instrument: project at a **Level 5 Volume** for instant boardroom authority, modulate speed (fast on operational momentum, slow on your headline verdict), lift your facial expression slightly for warm **Tonality**, and insert a clean **2-second Pause** right before your closing takeaway.
+
 ### 🛡️ Conviction & Risk Ownership
 Zero defensive hedging detected. In high-stakes interviews for ${profile.title}, ownership of failure and regulatory scrutiny (APRA CPS 234/230) is the number one trait evaluated.
+
+### 🛠️ Harness Engineering & Automated Verification
+${mentionsHarness 
+  ? "Outstanding articulation of harness engineering. Framing system integrity around automated evaluation benches, chaos injection, and continuous APRA CPS 230 verification immediately establishes you as an engineering leader rather than a reactive operational manager." 
+  : "Opportunity to elevate to Harness Engineering: When addressing system stability or AI rollouts, explicitly reference automated evaluation harnesses and chaos injection pipelines. Demonstrating that systems fail predictably and verify automatically wins instant boardroom confidence."}
 
 ### ⚡ Boardroom Curveball Follow-Up Question
 > **"You mentioned your risk governance framework. How specifically do you respond when the business unit heads push back, claiming your security controls are slowing down a $50M commercial release?"**`;
@@ -302,6 +313,59 @@ Return ONLY the JSON array starting with [ and ending with ], with no markdown w
 function generateFallbackVocabTerms(topic = '', targetRole = '') {
   const t = topic.toLowerCase();
   const timestamp = Date.now();
+
+  if (t.includes('harness') || t.includes('chaos') || t.includes('eval') || t.includes('regression')) {
+    return [
+      {
+        id: `ai-${timestamp}-1`,
+        word: 'Evaluation Harness',
+        phonetic: '/ɪˌvæl.juˈeɪ.ʃən ˈhɑː.nəs/',
+        partOfSpeech: 'noun phrase',
+        category: 'execution_capital',
+        definition: 'An automated testing framework and baseline dataset that deterministically benchmarks model outputs, prompt revisions, and hallucinations prior to production deployment.',
+        boardroomContext: 'Our automated evaluation harness tests 1,500 boundary edge cases on every model check-in, providing the Board with mathematical confidence against compliance breaches.',
+        interviewApplication: 'At CBA, we treated AI model deployments with the same rigorous scrutiny as core transactional ledgers by enforcing a strict evaluation harness.',
+        amateurVsExecutive: {
+          amateur: 'We had engineers test the AI prompts manually to see if they worked.',
+          executive: 'We institutionalized a deterministic evaluation harness across our LLM pipeline, guaranteeing zero regression against enterprise safety standards.'
+        },
+        synonyms: ['automated benchmark suite', 'deterministic testbed', 'regression harness'],
+        drillPrompt: 'Explain to the executive committee how an evaluation harness eliminates subjective human error in AI quality assurance.'
+      },
+      {
+        id: `ai-${timestamp}-2`,
+        word: 'Chaos Injection Harness',
+        phonetic: '/ˈkeɪ.ɒs ɪnˈdʒek.ʃən ˈhɑː.nəs/',
+        partOfSpeech: 'noun phrase',
+        category: 'crisis_resilience',
+        definition: 'A platform harness engineered to deliberately introduce synthetic latencies, network partitions, and vendor outages to prove systems fail predictably.',
+        boardroomContext: 'Under APRA CPS 230 guidelines, our chaos injection harness validates that critical operational services fail over within our 15-minute tolerance limit.',
+        interviewApplication: 'Rather than hoping for resilience during an audit, I introduced a chaos injection harness across our hybrid infrastructure to validate zero-downtime failover under duress.',
+        amateurVsExecutive: {
+          amateur: 'We turn off servers during testing to see if the backup works.',
+          executive: 'We deploy continuous chaos injection harnesses to systematically prove our failover tolerances exceed APRA CPS 230 regulatory baselines.'
+        },
+        synonyms: ['automated resilience injector', 'controlled failure bench', 'stress harness'],
+        drillPrompt: 'Defend the investment in a chaos injection harness to a risk-averse CFO worried about synthetic outages.'
+      },
+      {
+        id: `ai-${timestamp}-3`,
+        word: 'Deterministic Verification',
+        phonetic: '/dɪˌtɜː.mɪˈnɪs.tɪk ˌver.ɪ.fɪˈkeɪ.ʃən/',
+        partOfSpeech: 'noun phrase',
+        category: 'governance_risk',
+        definition: 'Automated validation processes that produce reproducible, mathematically verifiable outcomes rather than probabilistic or subjective human assessments.',
+        boardroomContext: 'We have replaced manual spot-checks with deterministic verification across all third-party API dependencies.',
+        interviewApplication: 'In managing 53,000 corporate seats, I shifted our resilience assurance from manual checklists to deterministic verification harnesses.',
+        amateurVsExecutive: {
+          amateur: 'We check the logs to make sure nothing weird happened.',
+          executive: 'We established deterministic verification pipelines that automatically alert when latency or compliance metrics breach contract limits.'
+        },
+        synonyms: ['reproducible auditing', 'systemic validation', 'rigorous proof of resilience'],
+        drillPrompt: 'Contrast deterministic verification against probabilistic manual QA in a boardroom pitch.'
+      }
+    ];
+  }
 
   if (t.includes('risk') || t.includes('apra') || t.includes('cyber') || t.includes('threat') || t.includes('security')) {
     return [

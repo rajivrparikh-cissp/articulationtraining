@@ -203,3 +203,155 @@ export function deleteCustomVocabTerm(termId) {
     return [];
   }
 }
+
+// ==============================================================================
+// Reference Books Mastery & Speech Profile Persistence
+// ==============================================================================
+
+const REF_KEYS = {
+  MASTERED_TWISTERS: 'exec_voice_mastered_twisters_v1',
+  SPEECH_PROFILE: 'exec_voice_speech_profile_v1'
+};
+
+export function getMasteredTwisters() {
+  try {
+    const raw = localStorage.getItem(REF_KEYS.MASTERED_TWISTERS);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function toggleMasteredTwister(twisterId) {
+  try {
+    const list = getMasteredTwisters();
+    const updated = list.includes(twisterId)
+      ? list.filter((id) => id !== twisterId)
+      : [...list, twisterId];
+    localStorage.setItem(REF_KEYS.MASTERED_TWISTERS, JSON.stringify(updated));
+    return updated;
+  } catch {
+    return [];
+  }
+}
+
+export function getSpeechProfileRatings() {
+  try {
+    const raw = localStorage.getItem(REF_KEYS.SPEECH_PROFILE);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveSpeechProfileRating(traitId, value) {
+  try {
+    const current = getSpeechProfileRatings();
+    const updated = { ...current, [traitId]: value };
+    localStorage.setItem(REF_KEYS.SPEECH_PROFILE, JSON.stringify(updated));
+    return updated;
+  } catch {
+    return {};
+  }
+}
+
+export function resetSpeechProfileRatings() {
+  try {
+    localStorage.removeItem(REF_KEYS.SPEECH_PROFILE);
+    return {};
+  } catch {
+    return {};
+  }
+}
+
+// ==============================================================================
+// 5 Vocal Foundations Progress Persistence
+// ==============================================================================
+
+const FOUNDATIONS_KEY = 'exec_voice_five_foundations_v1';
+
+export function getVocalFoundationsProgress() {
+  try {
+    const raw = localStorage.getItem(FOUNDATIONS_KEY);
+    return raw ? JSON.parse(raw) : { completedIds: [], practicedEmotions: [] };
+  } catch {
+    return { completedIds: [], practicedEmotions: [] };
+  }
+}
+
+export function toggleFoundationCompleted(foundationId) {
+  try {
+    const current = getVocalFoundationsProgress();
+    const exists = current.completedIds.includes(foundationId);
+    const updated = {
+      ...current,
+      completedIds: exists
+        ? current.completedIds.filter((id) => id !== foundationId)
+        : [...current.completedIds, foundationId]
+    };
+    localStorage.setItem(FOUNDATIONS_KEY, JSON.stringify(updated));
+    return updated;
+  } catch {
+    return { completedIds: [], practicedEmotions: [] };
+  }
+}
+
+export function toggleEmotionPracticed(emotionId) {
+  try {
+    const current = getVocalFoundationsProgress();
+    const exists = current.practicedEmotions.includes(emotionId);
+    const updated = {
+      ...current,
+      practicedEmotions: exists
+        ? current.practicedEmotions.filter((id) => id !== emotionId)
+        : [...current.practicedEmotions, emotionId]
+    };
+    localStorage.setItem(FOUNDATIONS_KEY, JSON.stringify(updated));
+    return updated;
+  } catch {
+    return { completedIds: [], practicedEmotions: [] };
+  }
+}
+
+// ==============================================================================
+// Full Local-First JSON Backup & Restore Portability
+// ==============================================================================
+
+export function exportAllProgressJson() {
+  const payload = {
+    app: 'ExecutiveVoice',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data: {}
+  };
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('exec_voice_')) {
+        payload.data[key] = localStorage.getItem(key);
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return JSON.stringify(payload, null, 2);
+}
+
+export function importAllProgressJson(jsonString) {
+  try {
+    const parsed = JSON.parse(jsonString);
+    if (!parsed || typeof parsed.data !== 'object') {
+      return { ok: false, error: 'Invalid backup file format.' };
+    }
+    let count = 0;
+    Object.entries(parsed.data).forEach(([key, val]) => {
+      if (key.startsWith('exec_voice_') && typeof val === 'string') {
+        localStorage.setItem(key, val);
+        count++;
+      }
+    });
+    return { ok: true, restoredKeys: count };
+  } catch {
+    return { ok: false, error: 'Could not parse JSON backup file.' };
+  }
+}

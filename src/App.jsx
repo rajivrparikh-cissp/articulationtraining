@@ -9,6 +9,8 @@ import VocalWarmup from './components/VocalWarmup';
 import MicSelectorModal from './components/MicSelectorModal';
 import CandidateProfileModal from './components/CandidateProfileModal';
 import VocabularyStudio from './components/VocabularyStudio';
+import ReferenceLibrary from './components/ReferenceLibrary';
+import VocalFoundationsStudio from './components/VocalFoundationsStudio';
 import { CURRICULUM } from './data/curriculum';
 import { getCompletedDays, getTotalMinutes } from './utils/storage';
 import { useAudioDevices } from './utils/useAudioDevices';
@@ -25,8 +27,25 @@ export default function App() {
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [activeProfile, setActiveProfile] = useState(() => getActiveProfile());
   const [ollamaOnline, setOllamaOnline] = useState(false);
-  const [highContrast, setHighContrast] = useState(false);
+  const [themeMode, setThemeMode] = useState(() => {
+    try {
+      return localStorage.getItem('exec_voice_theme_mode_v1') || 'editorial';
+    } catch {
+      return 'editorial';
+    }
+  }); // 'editorial' | 'dark' | 'aaa'
+  const highContrast = themeMode === 'aaa';
   const [fontScale, setFontScale] = useState(1.0); // 1.0 (100%), 1.25, 1.5, 2.0 (200%)
+
+  const cycleThemeMode = () => {
+    const next = themeMode === 'editorial' ? 'dark' : themeMode === 'dark' ? 'aaa' : 'editorial';
+    setThemeMode(next);
+    try {
+      localStorage.setItem('exec_voice_theme_mode_v1', next);
+    } catch {
+      // ignore
+    }
+  };
 
   // Global Audio Input Device Management & Diagnostics
   const audioDevices = useAudioDevices();
@@ -71,7 +90,9 @@ export default function App() {
 
   return (
     <div className={`min-h-screen flex flex-col font-sans transition-colors duration-200 ${
-      highContrast 
+      themeMode === 'editorial'
+        ? 'theme-editorial bg-[#f5f8f9] text-[#0f2137]'
+        : highContrast 
         ? 'bg-black text-white selection:bg-white selection:text-black' 
         : 'bg-[#070a12] text-slate-100 selection:bg-amber-500/30 selection:text-amber-200'
     }`}>
@@ -85,7 +106,8 @@ export default function App() {
         currentDay={currentDayNumber}
         onOpenWarmup={() => setWarmupOpen(true)}
         highContrast={highContrast}
-        setHighContrast={setHighContrast}
+        themeMode={themeMode}
+        onCycleTheme={cycleThemeMode}
         fontScale={fontScale}
         setFontScale={setFontScale}
         onOpenMicSettings={() => setMicModalOpen(true)}
@@ -113,6 +135,16 @@ export default function App() {
             onOpenMicSettings={() => setMicModalOpen(true)}
             activeProfile={activeProfile}
             onOpenProfileModal={() => setProfileModalOpen(true)}
+            onOpenFoundations={() => setActiveTab('foundations')}
+          />
+        )}
+
+        {activeTab === 'foundations' && (
+          <VocalFoundationsStudio
+            highContrast={highContrast}
+            fontScale={fontScale}
+            selectedDeviceId={audioDevices.selectedDeviceId}
+            onOpenMicSettings={() => setMicModalOpen(true)}
           />
         )}
 
@@ -124,6 +156,13 @@ export default function App() {
             activeProfile={activeProfile}
             selectedDeviceId={audioDevices.selectedDeviceId}
             onOpenMicSettings={() => setMicModalOpen(true)}
+          />
+        )}
+
+        {activeTab === 'library' && (
+          <ReferenceLibrary
+            highContrast={highContrast}
+            fontScale={fontScale}
           />
         )}
 
@@ -147,6 +186,7 @@ export default function App() {
             completedDays={completedDays}
             onSelectDay={handleDaySelect}
             totalMinutes={totalMinutes}
+            selectedDeviceId={audioDevices.selectedDeviceId}
           />
         )}
 

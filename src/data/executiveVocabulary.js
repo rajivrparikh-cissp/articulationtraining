@@ -266,6 +266,57 @@ export const CORE_EXECUTIVE_VOCABULARY = [
     synonyms: ['milestone', 'landmark', 'watershed moment', 'epoch'],
     antonyms: ['inconsequential event', 'routine occurrence'],
     drillPrompt: 'Discuss a watershed decision in your career where you defended enterprise resilience over short-term project deadlines.'
+  },
+  {
+    id: 'harness-engineering',
+    word: 'Harness Engineering',
+    phonetic: '/ˈhɑːr.nəs ˌen.dʒɪˈnɪər.ɪŋ/',
+    partOfSpeech: 'noun phrase',
+    category: 'crisis_resilience',
+    definition: 'The discipline of designing automated, deterministic verification environments, fault-injection frameworks, and continuous evaluation sandboxes that validate software, AI models, and infrastructure resilience under live stress before production release.',
+    boardroomContext: 'We have elevated our operational posture by investing in Harness Engineering; automated resilience harnesses now simulate third-party banking outages continuously, guaranteeing our APRA CPS 230 operational tolerance.',
+    interviewApplication: 'At CBA and Downer, I mandated Harness Engineering as a non-negotiable architectural standard, replacing subjective manual QA with automated chaos injection and deterministic AI prompt regression suites.',
+    amateurVsExecutive: {
+      amateur: 'We do software testing and QA checks before going live so things do not break.',
+      executive: 'We instituted an enterprise Harness Engineering standard that continuously evaluates AI safety boundaries and simulates systemic vendor disruptions in automated sandboxes.'
+    },
+    synonyms: ['automated verification frameworks', 'resilience test harnesses', 'continuous evaluation architecture'],
+    antonyms: ['manual verification', 'untested deployment', 'hope-driven engineering'],
+    drillPrompt: 'Defend your investment in Harness Engineering to a skeptical CFO who views automated test sandboxes as non-essential overhead.'
+  },
+  {
+    id: 'evaluation-harness',
+    word: 'Evaluation Harness (AI Evals)',
+    phonetic: '/ɪˌvæl.juˈeɪ.ʃən ˈhɑːr.nəs/',
+    partOfSpeech: 'noun phrase',
+    category: 'execution_capital',
+    definition: 'A programmatic testing scaffold that systematically scores generative AI model outputs against factual accuracy, safety constraints, hallucination thresholds, and latency benchmarks across versioned prompt releases.',
+    boardroomContext: 'Prior to deploying our customer-facing AI agents, every model iteration must clear our automated evaluation harness to eliminate regulatory liability and brand risk.',
+    interviewApplication: 'For our x15 CBA AI strategy, I instituted an automated evaluation harness that runs 10,000 synthetic banking prompts on every commit, enforcing 99.8% compliance adherence and zero unauthorized financial advice.',
+    amateurVsExecutive: {
+      amateur: 'We manually try out prompts in ChatGPT to see if the answers look okay before launching.',
+      executive: 'We deployed an enterprise AI evaluation harness that deterministically quantifies model drift, hallucination frequency, and regulatory guardrail adherence across every pipeline release.'
+    },
+    synonyms: ['model eval scaffold', 'prompt benchmark suite', 'AI regression harness'],
+    antonyms: ['uncontrolled prompt release', 'anecdotal prompt testing'],
+    drillPrompt: 'Explain how an AI evaluation harness prevents brand-damaging model hallucinations in a regulated banking environment.'
+  },
+  {
+    id: 'chaos-injection-harness',
+    word: 'Chaos Injection Harness',
+    phonetic: '/ˈkeɪ.ɒs ɪnˈdʒek.ʃən ˈhɑːr.nəs/',
+    partOfSpeech: 'noun phrase',
+    category: 'crisis_resilience',
+    definition: 'An automated testing framework that deliberately and safely injects latency, server crashes, network partitions, and vendor outages into pre-production and production environments to verify self-healing resilience.',
+    boardroomContext: 'Under APRA CPS 230, hope is not an operational strategy; our chaos injection harness continuously proves that our core payment rails survive cloud provider zone outages.',
+    interviewApplication: 'Throughout our cloud proxy rollout across 300+ Downer sites, I utilized a chaos injection harness to validate automatic failover, maintaining 99.95% uptime for 53,000 corporate staff.',
+    amateurVsExecutive: {
+      amateur: 'We wait for servers to crash and then see if the backup kicks in during an outage.',
+      executive: 'We run an automated chaos injection harness during off-peak hours to proactively surface architectural brittleness before it impacts customer transactions.'
+    },
+    synonyms: ['fault-injection engine', 'synthetic failure harness', 'resilience validator'],
+    antonyms: ['static architecture', 'brittle infrastructure'],
+    drillPrompt: 'Articulate to the Audit and Risk Committee how a chaos injection harness fulfills APRA CPS 230 operational risk requirements.'
   }
 ];
 
@@ -414,6 +465,62 @@ export const EXECUTIVE_QUIZ_QUESTIONS = [
       }
     ],
     explanation: 'Executive influence is about synthesizing fragmented agendas into a compelling commercial narrative that unites disparate business units.'
+  },
+  {
+    id: 'q6',
+    category: 'execution_capital',
+    question: 'The Board of Directors asks: "With all our new generative AI initiatives, how do we guarantee these customer-facing agents will not hallucinate incorrect financial advice or leak account data?" Which answer embodies Director/VP Harness Engineering altitude?',
+    options: [
+      {
+        text: 'We told the developers to write really good prompts and our product managers test the bot before every big demo.',
+        isCorrect: false,
+        critique: 'Amateur & Anecdotal: Relies on manual, subjective testing with zero automated verification rigour.'
+      },
+      {
+        text: 'We institutionalized an automated AI Evaluation Harness that systematically validates 10,000 synthetic banking prompts on every commit, deterministically enforcing zero hallucination tolerance and strict APRA compliance before models reach production.',
+        isCorrect: true,
+        critique: 'Flawless Executive Harness Altitude: Leverages "automated AI Evaluation Harness", "synthetic prompt benchmarks", and "deterministic compliance enforcement" to project total boardroom control.'
+      },
+      {
+        text: 'AI is fundamentally unpredictable, so we purchased a standard vendor disclaimer policy from legal.',
+        isCorrect: false,
+        critique: 'Reckless Abdication: Abandons engineering governance and leaves the bank legally and reputationally exposed.'
+      },
+      {
+        text: 'We are using the latest version of OpenAI and Anthropic, and they promised their models do not hallucinate anymore.',
+        isCorrect: false,
+        critique: 'Naive Blind Faith: Outsources institutional responsibility to a third-party vendor without internal verification.'
+      }
+    ],
+    explanation: 'Senior AI and technology leaders deploy programmatic AI Evaluation Harnesses to convert subjective model quality into deterministic, audited engineering benchmarks.'
+  },
+  {
+    id: 'q7',
+    category: 'crisis_resilience',
+    question: 'Under APRA CPS 230, the Risk Committee requires proof that core payments infrastructure can withstand sudden critical third-party vendor collapses. How does an executive articulate their testing posture?',
+    options: [
+      {
+        text: 'We conduct annual disaster recovery tabletop discussions where team leads talk through hypothetical outage scenarios.',
+        isCorrect: false,
+        critique: 'Paper Compliance: Tabletop exercises without live automated verification fail modern CPS 230 regulatory scrutiny.'
+      },
+      {
+        text: 'We deploy an automated Chaos Injection Harness that safely injects synthetic vendor partitions and network failures during off-peak cycles, mathematically proving automated failover and verifying operational resilience under live load.',
+        isCorrect: true,
+        critique: 'Elite Resilience Leadership: Uses "Chaos Injection Harness", "synthetic vendor partitions", and "mathematically proven failover" to establish unassailable regulatory assurance.'
+      },
+      {
+        text: 'Our cloud vendors have five nines uptime in their marketing brochures, so vendor outages are statistically negligible.',
+        isCorrect: false,
+        critique: 'Catastrophic Complacency: Relying on vendor SLAs during systemic failures violates fiduciary stewardship.'
+      },
+      {
+        text: 'If a major vendor goes down, we will declare an emergency incident and wake up our on-call engineers to troubleshoot.',
+        isCorrect: false,
+        critique: 'Reactive Firefighting: Demonstrates complete lack of automated resilience engineering.'
+      }
+    ],
+    explanation: 'Modern operational resilience under APRA CPS 230 requires active Chaos Injection Harnesses that continuously prove self-healing capabilities under synthetic stress.'
   }
 ];
 

@@ -12,6 +12,8 @@ import {
   Cpu,
   User,
   BookOpen,
+  Library,
+  Music,
   ChevronRight,
   ShieldCheck
 } from 'lucide-react';
@@ -24,7 +26,8 @@ export default function Navbar({
   currentDay,
   onOpenWarmup,
   highContrast,
-  setHighContrast,
+  themeMode = 'editorial',
+  onCycleTheme,
   fontScale,
   setFontScale,
   onOpenMicSettings,
@@ -36,7 +39,9 @@ export default function Navbar({
 }) {
   const tabs = [
     { id: 'studio', label: '9-Min Daily Sprint', icon: Mic, badge: `Day ${currentDay}` },
+    { id: 'foundations', label: '5 Vocal Foundations', icon: Music, badge: 'Live Lab' },
     { id: 'vocabulary', label: 'Executive Lexicon', icon: BookOpen, badge: 'Vocab & Quiz' },
+    { id: 'library', label: 'Reference Books', icon: Library, badge: '2 PDFs' },
     { id: 'builder', label: 'Tell Me About Yourself', icon: Sparkles, badge: 'Crucial' },
     { id: 'analyzer', label: 'Articulation Lab', icon: Sliders },
     { id: 'curriculum', label: '28-Day Roadmap', icon: Calendar, badge: `${completedCount}/28` },
@@ -297,19 +302,21 @@ export default function Navbar({
                 <span>{Math.round(fontScale * 100)}%</span>
               </button>
 
-              {/* Strict High Contrast Toggle (7:1+) */}
+              {/* 3-Way Theme Toggle: Editorial Light -> Executive Dark -> AAA Contrast */}
               <button
-                onClick={() => setHighContrast(!highContrast)}
+                onClick={onCycleTheme}
                 className={`flex items-center justify-center min-h-[56px] min-w-[56px] px-3.5 rounded-2xl border-2 transition-all cursor-pointer font-bold text-xs ${
                   highContrast
                     ? 'bg-amber-400 text-black border-white'
                     : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-200'
                 }`}
-                title="Toggle Strict High-Contrast Mode (WCAG AAA 7:1+)"
-                aria-label="Toggle High-Contrast Mode"
+                title="Switch Theme: Editorial Light / Executive Dark / AAA Contrast"
+                aria-label={`Current theme: ${themeMode}. Click to switch theme.`}
               >
-                <Sun className="w-4 h-4 mr-1" />
-                <span className="hidden sm:inline">AAA Contrast</span>
+                <Sun className="w-4 h-4 mr-1.5 text-amber-400" />
+                <span className="hidden sm:inline">
+                  {themeMode === 'editorial' ? 'Editorial' : themeMode === 'dark' ? 'Dark' : 'AAA'}
+                </span>
               </button>
 
               {/* 60s Vocal Warmup Button */}

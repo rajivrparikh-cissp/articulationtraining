@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { X, Play, RotateCcw, Volume2, CheckCircle2 } from 'lucide-react';
+import { X, Play, RotateCcw, Volume2, CheckCircle2, BookOpen } from 'lucide-react';
 import { soundEngine } from '../utils/audioUtils';
+import { WM_TONGUE_TWISTERS } from '../data/referenceBooksData';
 
-const WARMUP_STAGES = [
+const EXECUTIVE_STAGES = [
   {
     title: "1. The Larynx Drop & Diaphragm Reset",
     duration: 20,
@@ -23,10 +24,39 @@ const WARMUP_STAGES = [
   }
 ];
 
+function buildReferenceStages(twisterPhrase) {
+  return [
+    {
+      title: "1. Toastmasters Yawn & 'Ho-Hum' Release",
+      duration: 20,
+      instruction: "Yawn widely and finish with a prolonged 'ho-hum'. Drop your jaw loosely, waggle side-to-side, then say slowly: 'hang, harm, lane, main, lone, loom' and 'nah, nay, nee, no, noo'.",
+      vocalFocus: "From Toastmasters 'Your Speaking Voice' — eliminates throat tension before speaking."
+    },
+    {
+      title: "2. Lip, Tongue & Jaw Articulator Gymnastics",
+      duration: 20,
+      instruction: "Exaggerate lip and jaw movements rapidly: 'be-me-be-me, bo-po-bo-po, bah-mah-wah-fah-pah, bee-boh-fee-foh-mee-moh'. Keep shoulders relaxed and breathe from the diaphragm.",
+      vocalFocus: "Loosens lazy lips and tight jaws for crisp executive enunciation."
+    },
+    {
+      title: "3. William & Mary Precision Diction Finisher",
+      duration: 20,
+      instruction: `Repeat aloud 3 times — slow precision first, then crisp executive cadence: “${twisterPhrase}”`,
+      vocalFocus: "From William & Mary 'Articulation and Voice Exercises' — locks in final consonant clarity."
+    }
+  ];
+}
+
 export default function VocalWarmup({ isOpen, onClose }) {
+  const [mode, setMode] = useState('executive'); // 'executive' | 'reference'
+  const [twisterIdx, setTwisterIdx] = useState(() => Math.floor(Math.random() * WM_TONGUE_TWISTERS.length));
   const [stageIndex, setStageIndex] = useState(0);
-  const [secondsLeft, setSecondsLeft] = useState(WARMUP_STAGES[0].duration);
+  const [secondsLeft, setSecondsLeft] = useState(EXECUTIVE_STAGES[0].duration);
   const [isRunning, setIsRunning] = useState(false);
+
+  const stages = mode === 'executive'
+    ? EXECUTIVE_STAGES
+    : buildReferenceStages(WM_TONGUE_TWISTERS[twisterIdx].phrase);
 
   useEffect(() => {
     let interval = null;
@@ -36,21 +66,31 @@ export default function VocalWarmup({ isOpen, onClose }) {
       }, 1000);
     } else if (isRunning && secondsLeft === 0) {
       soundEngine.playExecutiveChime('phase');
-      if (stageIndex < WARMUP_STAGES.length - 1) {
+      if (stageIndex < stages.length - 1) {
         setStageIndex((prev) => prev + 1);
-        setSecondsLeft(WARMUP_STAGES[stageIndex + 1].duration);
+        setSecondsLeft(stages[stageIndex + 1].duration);
       } else {
         setIsRunning(false);
         soundEngine.playExecutiveChime('success');
       }
     }
     return () => clearInterval(interval);
-  }, [isRunning, secondsLeft, stageIndex]);
+  }, [isRunning, secondsLeft, stageIndex, stages]);
 
   if (!isOpen) return null;
 
-  const currentStage = WARMUP_STAGES[stageIndex];
-  const totalCompleted = stageIndex === WARMUP_STAGES.length - 1 && secondsLeft === 0;
+  const currentStage = stages[stageIndex];
+  const totalCompleted = stageIndex === stages.length - 1 && secondsLeft === 0;
+
+  const handleModeSwitch = (nextMode) => {
+    setMode(nextMode);
+    setIsRunning(false);
+    setStageIndex(0);
+    setSecondsLeft(20);
+    if (nextMode === 'reference') {
+      setTwisterIdx(Math.floor(Math.random() * WM_TONGUE_TWISTERS.length));
+    }
+  };
 
   const handleStart = () => {
     soundEngine.playExecutiveChime('start');
@@ -60,7 +100,10 @@ export default function VocalWarmup({ isOpen, onClose }) {
   const handleReset = () => {
     setIsRunning(false);
     setStageIndex(0);
-    setSecondsLeft(WARMUP_STAGES[0].duration);
+    setSecondsLeft(stages[0].duration);
+    if (mode === 'reference') {
+      setTwisterIdx(Math.floor(Math.random() * WM_TONGUE_TWISTERS.length));
+    }
   };
 
   return (
@@ -90,9 +133,35 @@ export default function VocalWarmup({ isOpen, onClose }) {
           </div>
         </div>
 
+        {/* Mode Switcher */}
+        <div className="grid grid-cols-2 gap-2 mb-5">
+          <button
+            onClick={() => handleModeSwitch('executive')}
+            className={`min-h-[44px] px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center justify-center space-x-1.5 ${
+              mode === 'executive'
+                ? 'bg-amber-400 text-slate-950 border-amber-300'
+                : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-600'
+            }`}
+          >
+            <Volume2 className="w-3.5 h-3.5" />
+            <span>Executive 60s</span>
+          </button>
+          <button
+            onClick={() => handleModeSwitch('reference')}
+            className={`min-h-[44px] px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center justify-center space-x-1.5 ${
+              mode === 'reference'
+                ? 'bg-amber-400 text-slate-950 border-amber-300'
+                : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-600'
+            }`}
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>Reference Books</span>
+          </button>
+        </div>
+
         {/* Progress Dots */}
         <div className="grid grid-cols-3 gap-2 mb-6">
-          {WARMUP_STAGES.map((s, idx) => (
+          {stages.map((s, idx) => (
             <div
               key={idx}
               className={`h-2 rounded-full transition-all ${
