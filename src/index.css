@@ -10,35 +10,36 @@
 
   body {
     font-family: 'Public Sans', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    background-color: #090d16;
-    color: #f1f5f9;
+    background-color: #f8f7f4;
+    color: #0f172a;
     -webkit-text-size-adjust: 100%;
   }
 
   h1, h2, h3, h4, .font-display {
-    font-family: 'Source Serif 4', 'Space Grotesk', Georgia, serif;
+    font-family: 'Source Serif 4', Georgia, serif;
+    letter-spacing: -0.015em;
   }
 }
 
 /* ========================================================================== */
-/* EDITORIAL LIGHT THEME (Inspired by The Articulate Method™)                 */
-/* Soft cool-slate canvas (#f5f8f9), pure white cards (#ffffff),              */
-/* deep ink navy text (#0f2137), coaching teal (#1f8a82) & gold (#bfa046)     */
+/* OPTION B — EDITORIAL ALABASTER & NAVY (HBR / Financial Times Light)        */
+/* Warm Alabaster canvas (#F8F7F4), crisp pure-white cards (#FFFFFF),         */
+/* Deep Ink Navy (#0F172A), Warm Bronze (#B45309 / #D97706), Sage (#059669)   */
 /* ========================================================================== */
 .theme-editorial {
-  background-color: #f5f8f9 !important;
-  color: #0f2137 !important;
+  background-color: #f8f7f4 !important;
+  color: #0f172a !important;
 }
 
 .theme-editorial aside,
 .theme-editorial header,
 .theme-editorial footer {
   background-color: #ffffff !important;
-  border-color: #dce6ec !important;
-  color: #0f2137 !important;
+  border-color: #e6e2d8 !important;
+  color: #0f172a !important;
 }
 
-/* Elevated White Cards & Subtle Tinted Surfaces */
+/* Elevated Pure White Cards with Warm Hairline Borders & Editorial Shadow */
 .theme-editorial .bg-slate-900,
 .theme-editorial .bg-slate-900\/90,
 .theme-editorial .bg-slate-900\/80,
@@ -48,10 +49,11 @@
 .theme-editorial .bg-gradient-to-r {
   background-color: #ffffff !important;
   background-image: none !important;
-  border-color: #d7e2e8 !important;
-  box-shadow: 0 1px 3px rgba(15, 33, 55, 0.05);
+  border-color: #e6e2d8 !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
 }
 
+/* Subtle Warm Alabaster / Ivory Inner Wells */
 .theme-editorial .bg-slate-950,
 .theme-editorial .bg-slate-950\/95,
 .theme-editorial .bg-slate-950\/90,
@@ -61,32 +63,33 @@
 .theme-editorial .bg-slate-950\/60,
 .theme-editorial .bg-slate-800,
 .theme-editorial .bg-slate-800\/80 {
-  background-color: #f3f7f8 !important;
-  border-color: #d7e2e8 !important;
+  background-color: #f4f2ec !important;
+  border-color: #e2ddd3 !important;
 }
 
-/* Ink Navy Headings & Readable Slate Body Text */
+/* Deep Ink Navy Headings & Warm Slate Body Copy */
 .theme-editorial .text-white,
 .theme-editorial .text-slate-100,
 .theme-editorial .text-slate-200 {
-  color: #0f2137 !important;
+  color: #0f172a !important;
 }
 
 .theme-editorial .text-slate-300 {
-  color: #334a5e !important;
+  color: #334155 !important;
 }
 
 .theme-editorial .text-slate-400,
 .theme-editorial .text-slate-500 {
-  color: #546b7f !important;
+  color: #64748b !important;
 }
 
-/* Coaching Teal Primary Buttons & Active States (replaces bright amber fills) */
+/* Deep Ink Navy Primary Buttons & Active Stepper / Nav States (Option B) */
 .theme-editorial .bg-amber-400,
 .theme-editorial .bg-amber-500 {
-  background-color: #1f8a82 !important;
-  border-color: #17726b !important;
+  background-color: #0f172a !important;
+  border-color: #0f172a !important;
   color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
 }
 
 .theme-editorial .bg-amber-400 *,
@@ -96,78 +99,102 @@
 
 .theme-editorial .bg-amber-400:hover,
 .theme-editorial .bg-amber-500:hover {
-  background-color: #17726b !important;
+  background-color: #1e293b !important;
+  border-color: #1e293b !important;
 }
 
-/* Badges inside active teal buttons */
-.theme-editorial .bg-amber-400 .bg-slate-950 {
-  background-color: rgba(255, 255, 255, 0.2) !important;
+/* Warm Bronze Pill / Badge inside Deep Ink Navy Active Controls */
+.theme-editorial .bg-amber-400 .bg-slate-950,
+.theme-editorial .bg-amber-400 .bg-slate-950\/20 {
+  background-color: #d97706 !important;
   color: #ffffff !important;
 }
 
-/* Warm Gold / Teal Accents on Light Surfaces */
+/* Warm Bronze / Amber Eyebrows, Icons & Accents on Light Surfaces */
 .theme-editorial .text-amber-400,
 .theme-editorial .text-amber-300 {
-  color: #1f8a82 !important;
+  color: #b45309 !important;
 }
 
 .theme-editorial .text-amber-200,
-.theme-editorial .text-amber-200\/90 {
-  color: #0f2137 !important;
+.theme-editorial .text-amber-200\/90,
+.theme-editorial .text-amber-100 {
+  color: #0f172a !important;
 }
 
 .theme-editorial .bg-amber-400\/10,
 .theme-editorial .bg-amber-400\/15,
+.theme-editorial .bg-amber-400\/20,
 .theme-editorial .bg-amber-500\/10,
+.theme-editorial .bg-amber-500\/20,
 .theme-editorial .bg-amber-950\/30,
 .theme-editorial .bg-amber-950\/20 {
-  background-color: #e8f5f3 !important;
-  border-color: #a9dad5 !important;
+  background-color: #fef6e7 !important;
+  border-color: #f3d49c !important;
 }
 
 .theme-editorial .border-amber-400,
+.theme-editorial .border-amber-300,
 .theme-editorial .border-amber-400\/30,
 .theme-editorial .border-amber-400\/40,
+.theme-editorial .border-amber-400\/50,
 .theme-editorial .border-amber-400\/60,
 .theme-editorial .border-amber-500\/30,
 .theme-editorial .border-amber-500\/40,
 .theme-editorial .border-amber-500\/50 {
-  border-color: #1f8a82 !important;
+  border-color: #d97706 !important;
 }
 
-/* Emerald Success States on Light Surfaces */
+/* Calm Sage Emerald Completed States on Warm Paper */
 .theme-editorial .bg-emerald-950\/30,
 .theme-editorial .bg-emerald-950\/25,
 .theme-editorial .bg-emerald-950\/20,
+.theme-editorial .bg-emerald-500\/20,
 .theme-editorial .bg-emerald-500\/15,
 .theme-editorial .bg-emerald-500\/10 {
-  background-color: #e7f6ef !important;
-  border-color: #86d4b3 !important;
+  background-color: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
 }
 
 .theme-editorial .text-emerald-400,
-.theme-editorial .text-emerald-300 {
-  color: #0d7a55 !important;
+.theme-editorial .text-emerald-300,
+.theme-editorial .text-emerald-200 {
+  color: #047857 !important;
 }
 
-.theme-editorial .bg-emerald-500 {
-  background-color: #0d7a55 !important;
+.theme-editorial .bg-emerald-500,
+.theme-editorial .bg-emerald-400 {
+  background-color: #059669 !important;
+  border-color: #047857 !important;
   color: #ffffff !important;
 }
 
-.theme-editorial .bg-emerald-500 * {
+.theme-editorial .bg-emerald-500 *,
+.theme-editorial .bg-emerald-400 * {
   color: #ffffff !important;
+}
+
+.theme-editorial .bg-emerald-400:hover {
+  background-color: #047857 !important;
+}
+
+/* Progress Bar Fill in Editorial Mode */
+.theme-editorial .from-amber-400.to-emerald-400,
+.theme-editorial .from-amber-500.via-amber-400.to-emerald-400 {
+  background-image: linear-gradient(to right, #d97706, #059669) !important;
 }
 
 /* Rose / Warning States on Light Surfaces */
-.theme-editorial .bg-rose-950\/40 {
-  background-color: #fdf0f1 !important;
-  border-color: #f3b4bc !important;
+.theme-editorial .bg-rose-950\/40,
+.theme-editorial .bg-rose-950\/30 {
+  background-color: #fef2f2 !important;
+  border-color: #fecaca !important;
 }
 
 .theme-editorial .text-rose-200,
+.theme-editorial .text-rose-300,
 .theme-editorial .text-rose-400 {
-  color: #b42334 !important;
+  color: #b91c1c !important;
 }
 
 .theme-editorial .bg-rose-500,
@@ -177,37 +204,44 @@
 
 /* Editorial Gold Eyebrow Pill Utility */
 .editorial-gold-pill {
-  background-color: #bfa046 !important;
+  background-color: #b45309 !important;
   color: #ffffff !important;
-  border-color: #a88a36 !important;
+  border-color: #92400e !important;
 }
 
 .editorial-navy-banner {
-  background-color: #0f2137 !important;
+  background-color: #0f172a !important;
   color: #ffffff !important;
-  border-color: #1d3552 !important;
+  border-color: #1e293b !important;
 }
 
 .editorial-navy-banner * {
   color: #ffffff !important;
 }
 
-/* Borders */
+/* Warm Hairline Borders */
 .theme-editorial .border-slate-800,
 .theme-editorial .border-slate-800\/80,
 .theme-editorial .border-slate-850\/80,
 .theme-editorial .border-slate-700,
 .theme-editorial .border-slate-900 {
-  border-color: #d7e2e8 !important;
+  border-color: #e6e2d8 !important;
 }
 
-/* Inputs & Selects in Editorial Light */
+/* Inputs, Textareas & Selects in Editorial Light */
 .theme-editorial input,
 .theme-editorial textarea,
 .theme-editorial select {
   background-color: #ffffff !important;
-  color: #0f2137 !important;
-  border-color: #c5d5de !important;
+  color: #0f172a !important;
+  border-color: #d6d0c4 !important;
+}
+
+.theme-editorial input:focus,
+.theme-editorial textarea:focus,
+.theme-editorial select:focus {
+  outline: 2px solid rgba(217, 119, 6, 0.35);
+  border-color: #d97706 !important;
 }
 
 /* Custom scrollbars */
@@ -227,10 +261,10 @@
 }
 
 .theme-editorial ::-webkit-scrollbar-track {
-  background: #edf3f5;
+  background: #f1eee7;
 }
 .theme-editorial ::-webkit-scrollbar-thumb {
-  background: #b8cad4;
+  background: #cec7b8;
 }
 
 /* Animations */

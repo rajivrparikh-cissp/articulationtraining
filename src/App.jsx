@@ -266,7 +266,7 @@ export default function App() {
   return (
     <div className={`min-h-screen flex flex-col font-sans transition-colors duration-200 ${
       themeMode === 'editorial'
-        ? 'theme-editorial bg-[#f5f8f9] text-[#0f2137]'
+        ? 'theme-editorial bg-[#F8F7F4] text-[#0F172A]'
         : highContrast 
         ? 'bg-black text-white selection:bg-white selection:text-black' 
         : 'bg-[#070a12] text-slate-100 selection:bg-amber-500/30 selection:text-amber-200'

@@ -666,7 +666,7 @@ export default function DailyJourneyStudio({
                 <div className="text-xs font-black uppercase text-amber-400">
                   Day 18 Classic Oratory Cadence Drill — {activeTask.payload.oratory.speaker}
                 </div>
-                <blockquote className="text-base sm:text-lg font-bold text-white leading-relaxed italic">
+                <blockquote className="text-base sm:text-xl font-semibold font-display text-white leading-relaxed italic">
                   “{activeTask.payload.oratory.excerpt}”
                 </blockquote>
                 <p className="text-xs text-slate-400">{activeTask.payload.oratory.focus}</p>
@@ -695,8 +695,8 @@ export default function DailyJourneyStudio({
                 </div>
 
                 <div
-                  className="text-xl sm:text-2xl font-extrabold text-white leading-snug py-2"
-                  style={{ fontSize: `${1.35 * fontScale}rem` }}
+                  className="text-xl sm:text-2xl font-bold font-display text-white leading-snug py-2"
+                  style={{ fontSize: `${1.45 * fontScale}rem` }}
                 >
                   “{activeTask.payload?.twister?.phrase}”
                 </div>
