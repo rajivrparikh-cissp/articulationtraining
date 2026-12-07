@@ -170,6 +170,73 @@ class SoundEngine {
       if (onDone) onDone();
     }
   }
+
+  /**
+   * Plays a prolonged vocal-formant vowel tone (F1 + F2 resonant filters) for
+   * Broad-Jaw Prolonged Vowels: 'wee' (/iː/), 'why' (/aɪ/), 'wo' (/oʊ/), 'wah' (/ɑː/).
+   */
+  playVowelFormantSample(vowelKey = 'wah', durationSec = 1.8) {
+    try {
+      this.init();
+      if (!this.ctx) return;
+
+      const now = this.ctx.currentTime + 0.03;
+      const tEnd = now + durationSec;
+
+      // Formant frequencies (Hz): start (brief /w/ glide) -> main vowel -> optional diphthong end
+      const formants = {
+        wee: { f1Start: 300, f2Start: 650, f1Mid: 280, f2Mid: 2250, f1End: 280, f2End: 2250, pitch: 155 },
+        why: { f1Start: 320, f2Start: 680, f1Mid: 740, f2Mid: 1120, f1End: 310, f2End: 2150, pitch: 148 },
+        wo:  { f1Start: 300, f2Start: 620, f1Mid: 460, f2Mid: 820,  f1End: 360, f2End: 700,  pitch: 142 },
+        wah: { f1Start: 320, f2Start: 660, f1Mid: 760, f2Mid: 1100, f1End: 740, f2End: 1080, pitch: 138 }
+      };
+      const cfg = formants[vowelKey] || formants.wah;
+
+      // Glottal source (sawtooth gives rich vocal harmonics for formant shaping)
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(cfg.pitch, now);
+      osc.frequency.linearRampToValueAtTime(cfg.pitch * 0.96, tEnd); // gentle downward executive cadence
+
+      const f1 = this.ctx.createBiquadFilter();
+      f1.type = 'bandpass';
+      f1.Q.setValueAtTime(4.5, now);
+      f1.frequency.setValueAtTime(cfg.f1Start, now);
+      f1.frequency.exponentialRampToValueAtTime(cfg.f1Mid, now + 0.25);
+      f1.frequency.exponentialRampToValueAtTime(cfg.f1End, tEnd - 0.15);
+
+      const f2 = this.ctx.createBiquadFilter();
+      f2.type = 'bandpass';
+      f2.Q.setValueAtTime(5.5, now);
+      f2.frequency.setValueAtTime(cfg.f2Start, now);
+      f2.frequency.exponentialRampToValueAtTime(cfg.f2Mid, now + 0.25);
+      f2.frequency.exponentialRampToValueAtTime(cfg.f2End, tEnd - 0.15);
+
+      const masterGain = this.ctx.createGain();
+      masterGain.gain.setValueAtTime(0.001, now);
+      masterGain.gain.linearRampToValueAtTime(0.28, now + 0.15);
+      masterGain.gain.setValueAtTime(0.26, tEnd - 0.25);
+      masterGain.gain.exponentialRampToValueAtTime(0.001, tEnd);
+
+      const f1Gain = this.ctx.createGain();
+      f1Gain.gain.setValueAtTime(1.0, now);
+      const f2Gain = this.ctx.createGain();
+      f2Gain.gain.setValueAtTime(0.6, now);
+
+      osc.connect(f1);
+      osc.connect(f2);
+      f1.connect(f1Gain);
+      f2.connect(f2Gain);
+      f1Gain.connect(masterGain);
+      f2Gain.connect(masterGain);
+      masterGain.connect(this.ctx.destination);
+
+      osc.start(now);
+      osc.stop(tEnd + 0.05);
+    } catch {
+      // Audio autoplay policy fallback
+    }
+  }
 }
 
 export const soundEngine = new SoundEngine();

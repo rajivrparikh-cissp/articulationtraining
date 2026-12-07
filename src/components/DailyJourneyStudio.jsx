@@ -41,6 +41,7 @@ import { streamExecutiveAudit } from '../utils/ollamaClient';
 import { getActiveLlmProvider } from '../utils/llmClient';
 import LipOverlapAnimation from './LipOverlapAnimation';
 import PalateFoldAnimation from './PalateFoldAnimation';
+import BroadJawVowelsAnimation from './BroadJawVowelsAnimation';
 
 export default function DailyJourneyStudio({
   dayData,
@@ -796,7 +797,8 @@ export default function DailyJourneyStudio({
                   <p className="text-xs text-slate-300 leading-relaxed">{drill.instruction}</p>
                   {drill.title === 'Alternating Lip Overlap' && <LipOverlapAnimation />}
                   {drill.title === 'Palate Fold & Outward Stretch' && <PalateFoldAnimation />}
-                  {Array.isArray(drill.tokens) && drill.tokens.length > 0 && (
+                  {drill.title === 'Broad-Jaw Prolonged Vowels' && <BroadJawVowelsAnimation />}
+                  {drill.title !== 'Broad-Jaw Prolonged Vowels' && Array.isArray(drill.tokens) && drill.tokens.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {drill.tokens.slice(0, 4).map((tok, ti) => (
                         <span
