@@ -230,11 +230,11 @@ export function analyzeTranscript(text, elapsedSeconds = 60) {
     snrGrade = 'SENIOR_DIRECTOR';
   }
 
-  // 3. Executive Cadence (135–155 WPM)
-  const inCadenceTargetZone = wpm >= 135 && wpm <= 155;
+  // 3. Executive Cadence (130–155 WPM)
+  const inCadenceTargetZone = wpm >= 130 && wpm <= 155;
   let cadenceClassification = 'OPTIMAL_EXECUTIVE';
   if (wpm > 155) cadenceClassification = 'RUSHING';
-  if (wpm < 135 && elapsedSeconds > 10) cadenceClassification = 'HALTING_LETHARGIC';
+  if (wpm < 130 && elapsedSeconds > 10) cadenceClassification = 'HALTING_LETHARGIC';
 
   let pacingScore = 100;
   if (cadenceClassification === 'RUSHING') {
@@ -298,15 +298,15 @@ export function analyzeTranscript(text, elapsedSeconds = 60) {
       },
       executiveCadence: {
         wpm,
-        targetWpmRange: '135-155 WPM',
+        targetWpmRange: '130-155 WPM',
         inTargetZone: inCadenceTargetZone,
         pacingClassification: cadenceClassification,
         pacingScore,
         feedback: inCadenceTargetZone 
-          ? "Optimal executive cadence (135–155 WPM)."
+          ? "Optimal executive cadence (130–155 WPM)."
           : cadenceClassification === 'RUSHING'
           ? "Rushing (>155 WPM). Take deliberate 1.5s pauses before pivots."
-          : "Cadence under 135 WPM. Project dynamic forward momentum."
+          : "Cadence under 130 WPM. Project dynamic forward momentum."
       },
       convictionDecisiveness: {
         score: convictionScore,

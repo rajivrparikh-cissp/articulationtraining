@@ -50,16 +50,10 @@ export default function Navbar({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const tabs = [
-    { id: 'studio', label: '9-Min Daily Sprint', icon: Mic, badge: `Day ${currentDay}` },
-    { id: 'plan', label: 'My Personal Plan', icon: Compass, badge: 'Quiz' },
-    { id: 'pathologist', label: 'AU Speech Pathologist', icon: Stethoscope, badge: 'AU Review' },
-    { id: 'foundations', label: '5 Vocal Foundations', icon: Music, badge: 'Live Lab' },
-    { id: 'vocabulary', label: 'Executive Lexicon', icon: BookOpen, badge: 'Vocab & Quiz' },
-    { id: 'library', label: 'Reference Books', icon: Library, badge: '2 PDFs' },
-    { id: 'builder', label: 'Tell Me About Yourself', icon: Sparkles, badge: 'Crucial' },
-    { id: 'analyzer', label: 'Articulation Lab', icon: Sliders },
-    { id: 'curriculum', label: '28-Day Roadmap', icon: Calendar, badge: `${completedCount}/28` },
-    { id: 'playbook', label: 'Executive Playbook', icon: Award }
+    { id: 'journey', label: "Today's Journey", icon: Mic, badge: `Day ${currentDay}` },
+    { id: 'roadmap', label: '28-Day Roadmap', icon: Calendar, badge: `${completedCount}/28` },
+    { id: 'labs', label: 'Practice Labs', icon: Sliders, badge: '5 Labs' },
+    { id: 'library', label: 'Playbook & Library', icon: Library, badge: 'Refs' }
   ];
 
   const cycleFontScale = () => {
@@ -89,7 +83,7 @@ export default function Navbar({
           
           {/* Brand Logo & Title Header */}
           <div 
-            onClick={() => setActiveTab('studio')}
+            onClick={() => setActiveTab('journey')}
             className="flex items-center space-x-3 cursor-pointer group min-h-[56px] p-2 rounded-2xl hover:bg-slate-900/60 transition-all"
             role="button"
             tabIndex={0}
@@ -267,7 +261,7 @@ export default function Navbar({
                 <Menu className="w-5 h-5 text-amber-400" />
               </button>
               <div 
-                onClick={() => setActiveTab('studio')}
+                onClick={() => setActiveTab('journey')}
                 className="flex items-center space-x-2 cursor-pointer min-w-0"
                 role="button"
                 tabIndex={0}
@@ -422,10 +416,10 @@ export default function Navbar({
         aria-label="Mobile Bottom Navigation"
       >
         {[
-          { id: 'studio', label: 'Sprint', icon: Mic },
-          { id: 'plan', label: 'Plan', icon: Compass },
-          { id: 'pathologist', label: 'AU Speech', icon: Stethoscope },
-          { id: 'foundations', label: '5 Vocals', icon: Music }
+          { id: 'journey', label: 'Today', icon: Mic },
+          { id: 'roadmap', label: 'Roadmap', icon: Calendar },
+          { id: 'labs', label: 'Labs', icon: Sliders },
+          { id: 'library', label: 'Library', icon: Library }
         ].map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;

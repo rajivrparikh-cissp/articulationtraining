@@ -1,20 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from './components/Navbar';
-import DailyStudio from './components/DailyStudio';
-import TellMeAboutYourselfBuilder from './components/TellMeAboutYourselfBuilder';
-import VoiceStudio from './components/VoiceStudio';
+import DailyJourneyStudio from './components/DailyJourneyStudio';
 import ProgressDashboard from './components/ProgressDashboard';
-import ExecutivePlaybook from './components/ExecutivePlaybook';
+import PracticeLabsHub from './components/PracticeLabsHub';
+import PlaybookLibraryHub from './components/PlaybookLibraryHub';
 import VocalWarmup from './components/VocalWarmup';
 import MicSelectorModal from './components/MicSelectorModal';
 import CandidateProfileModal from './components/CandidateProfileModal';
-import VocabularyStudio from './components/VocabularyStudio';
-import ReferenceLibrary from './components/ReferenceLibrary';
-import VocalFoundationsStudio from './components/VocalFoundationsStudio';
-import SpeechPathologistStudio from './components/SpeechPathologistStudio';
 import LlmSettingsModal from './components/LlmSettingsModal';
 import OnboardingWizard from './components/OnboardingWizard';
-import PersonalPlanHub from './components/PersonalPlanHub';
 import AuthAccountModal from './components/AuthAccountModal';
 import { CURRICULUM, WEEKS_META } from './data/curriculum';
 import { CAREER_MASTERY_CURRICULUM, CAREER_MASTERY_WEEKS_META } from './data/careerMasteryCurriculum';
@@ -43,9 +37,17 @@ import {
 } from './utils/firebaseAuth';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('studio');
-  const [currentDayNumber, setCurrentDayNumber] = useState(1);
-  const [completedDays, setCompletedDays] = useState(getCompletedDays());
+  const [activeTab, setActiveTab] = useState('journey');
+  const [activeLab, setActiveLab] = useState('pathologist');
+  const [activeTrack, setActiveTrack] = useState(() => getActiveTrack());
+  const [completedDays, setCompletedDays] = useState(() => getCompletedDays(getActiveTrack()));
+  const [currentDayNumber, setCurrentDayNumber] = useState(() => {
+    const done = getCompletedDays(getActiveTrack());
+    for (let d = 1; d <= 28; d++) {
+      if (!done.includes(d)) return d;
+    }
+    return 1;
+  });
   const [totalMinutes, setTotalMinutes] = useState(getTotalMinutes());
   const [warmupOpen, setWarmupOpen] = useState(false);
   const [micModalOpen, setMicModalOpen] = useState(false);
@@ -54,7 +56,6 @@ export default function App() {
   const [llmConfigVersion, setLlmConfigVersion] = useState(0);
   const [onboardingOpen, setOnboardingOpen] = useState(() => !hasSeenOnboarding());
   const [personalPlan, setPersonalPlan] = useState(() => getPersonalPlan());
-  const [activeTrack, setActiveTrack] = useState(() => getActiveTrack());
   const [activeProfile, setActiveProfile] = useState(() => getActiveProfile());
   const [authUser, setAuthUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -87,11 +88,12 @@ export default function App() {
   // Global Audio Input Device Management & Diagnostics
   const audioDevices = useAudioDevices();
 
-  const refreshLocalStateFromStorage = () => {
-    setCompletedDays(getCompletedDays());
+  const refreshLocalStateFromStorage = (trackOverride = null) => {
+    const track = trackOverride || getActiveTrack();
+    setActiveTrack(track);
+    setCompletedDays(getCompletedDays(track));
     setTotalMinutes(getTotalMinutes());
     setPersonalPlan(getPersonalPlan());
-    setActiveTrack(getActiveTrack());
   };
 
   const syncCurrentUserToCloud = async (targetUser = authUser) => {
@@ -204,12 +206,18 @@ export default function App() {
 
   const handleDaySelect = (dayNum) => {
     setCurrentDayNumber(dayNum);
-    setActiveTab('studio');
+    setActiveTab('journey');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleDayCompleted = (dayNum) => {
-    const updated = getCompletedDays();
+  const handleOpenLab = (labId = 'pathologist') => {
+    setActiveLab(labId);
+    setActiveTab('labs');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDayCompleted = () => {
+    const updated = getCompletedDays(activeTrack);
     setCompletedDays([...updated]);
     setTotalMinutes(getTotalMinutes());
     if (authUser) syncCurrentUserToCloud(authUser);
@@ -223,6 +231,16 @@ export default function App() {
   const handleSwitchTrack = (trackId) => {
     setActiveTrack(trackId);
     saveActiveTrack(trackId);
+    const trackDone = getCompletedDays(trackId);
+    setCompletedDays(trackDone);
+    let nextDay = 1;
+    for (let d = 1; d <= 28; d++) {
+      if (!trackDone.includes(d)) {
+        nextDay = d;
+        break;
+      }
+    }
+    setCurrentDayNumber(nextDay);
     if (authUser) syncCurrentUserToCloud(authUser);
   };
 
@@ -231,7 +249,7 @@ export default function App() {
     if (plan?.recommendedTrack) {
       handleSwitchTrack(plan.recommendedTrack);
     }
-    setActiveTab('plan');
+    setActiveTab('journey');
     if (authUser) syncCurrentUserToCloud(authUser);
   };
 
@@ -285,94 +303,26 @@ export default function App() {
 
       {/* Main Tab Content (Offset by 72 (18rem) on laptop/desktop for left sidebar) */}
       <main key={userSessionKey} className="flex-1 pb-24 lg:pb-16 lg:pl-72 w-full max-w-full overflow-x-clip">
-        {activeTab === 'studio' && (
-          <DailyStudio
+        {activeTab === 'journey' && (
+          <DailyJourneyStudio
             dayData={currentDayData}
-            onSelectDay={setCurrentDayNumber}
-            isCompleted={isCurrentDayDone}
-            onDayCompleted={handleDayCompleted}
-            totalDays={activeCurriculum.length}
-            highContrast={highContrast}
-            fontScale={fontScale}
-            selectedDeviceId={audioDevices.selectedDeviceId}
-            devices={audioDevices.devices}
-            onSelectDevice={audioDevices.setSelectedDeviceId}
-            onOpenMicSettings={() => setMicModalOpen(true)}
-            activeProfile={activeProfile}
-            onOpenProfileModal={() => setProfileModalOpen(true)}
-            onOpenFoundations={() => setActiveTab('foundations')}
-          />
-        )}
-
-        {activeTab === 'plan' && (
-          <PersonalPlanHub
-            personalPlan={personalPlan}
             activeTrack={activeTrack}
-            onSwitchTrack={handleSwitchTrack}
-            onRetakeOnboarding={() => setOnboardingOpen(true)}
-            onNavigateTab={(tabId) => {
-              setActiveTab(tabId);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            highContrast={highContrast}
-            fontScale={fontScale}
-          />
-        )}
-
-        {activeTab === 'pathologist' && (
-          <SpeechPathologistStudio
+            dailyMinutes={personalPlan?.dailyMinutes || 9}
+            completedDays={completedDays}
+            totalDays={activeCurriculum.length}
+            onSelectDay={setCurrentDayNumber}
+            onDayCompleted={handleDayCompleted}
             highContrast={highContrast}
             fontScale={fontScale}
             selectedDeviceId={audioDevices.selectedDeviceId}
+            onOpenMicSettings={() => setMicModalOpen(true)}
             activeProfile={activeProfile}
             onOpenLlmSettings={() => setLlmModalOpen(true)}
-            llmConfigVersion={llmConfigVersion}
+            onOpenLab={handleOpenLab}
           />
         )}
 
-        {activeTab === 'foundations' && (
-          <VocalFoundationsStudio
-            highContrast={highContrast}
-            fontScale={fontScale}
-            selectedDeviceId={audioDevices.selectedDeviceId}
-            onOpenMicSettings={() => setMicModalOpen(true)}
-          />
-        )}
-
-        {activeTab === 'vocabulary' && (
-          <VocabularyStudio
-            currentDay={currentDayNumber}
-            highContrast={highContrast}
-            fontScale={fontScale}
-            activeProfile={activeProfile}
-            selectedDeviceId={audioDevices.selectedDeviceId}
-            onOpenMicSettings={() => setMicModalOpen(true)}
-          />
-        )}
-
-        {activeTab === 'library' && (
-          <ReferenceLibrary
-            highContrast={highContrast}
-            fontScale={fontScale}
-          />
-        )}
-
-        {activeTab === 'builder' && (
-          <TellMeAboutYourselfBuilder />
-        )}
-
-        {activeTab === 'analyzer' && (
-          <VoiceStudio 
-            selectedDeviceId={audioDevices.selectedDeviceId}
-            devices={audioDevices.devices}
-            onSelectDevice={audioDevices.setSelectedDeviceId}
-            onOpenMicSettings={() => setMicModalOpen(true)}
-            activeProfile={activeProfile}
-            onOpenProfileModal={() => setProfileModalOpen(true)}
-          />
-        )}
-
-        {activeTab === 'curriculum' && (
+        {activeTab === 'roadmap' && (
           <ProgressDashboard
             completedDays={completedDays}
             onSelectDay={handleDaySelect}
@@ -382,13 +332,35 @@ export default function App() {
             weeksMeta={activeWeeksMeta}
             activeTrack={activeTrack}
             onSwitchTrack={handleSwitchTrack}
+            personalPlan={personalPlan}
+            onRetakeOnboarding={() => setOnboardingOpen(true)}
+            onOpenLab={handleOpenLab}
           />
         )}
 
-        {activeTab === 'playbook' && (
-          <ExecutivePlaybook
+        {activeTab === 'labs' && (
+          <PracticeLabsHub
+            initialLab={activeLab}
+            currentDayNumber={currentDayNumber}
+            highContrast={highContrast}
+            fontScale={fontScale}
+            selectedDeviceId={audioDevices.selectedDeviceId}
+            devices={audioDevices.devices}
+            onSelectDevice={audioDevices.setSelectedDeviceId}
+            onOpenMicSettings={() => setMicModalOpen(true)}
+            activeProfile={activeProfile}
+            onOpenProfileModal={() => setProfileModalOpen(true)}
+            onOpenLlmSettings={() => setLlmModalOpen(true)}
+            llmConfigVersion={llmConfigVersion}
+          />
+        )}
+
+        {activeTab === 'library' && (
+          <PlaybookLibraryHub
             onLaunchDay={handleDaySelect}
             onOpenWarmup={() => setWarmupOpen(true)}
+            highContrast={highContrast}
+            fontScale={fontScale}
           />
         )}
       </main>

@@ -1,5 +1,7 @@
 const STORAGE_KEYS = {
   COMPLETED_DAYS: 'exec_voice_completed_days_v1',
+  COMPLETED_DAYS_BY_TRACK: 'exec_voice_completed_days_by_track_v2',
+  DAILY_TASKS: 'exec_voice_daily_tasks_v2',
   STREAK: 'exec_voice_streak_v1',
   LAST_PRACTICE: 'exec_voice_last_practice_v1',
   SAVED_SCRIPTS: 'exec_voice_saved_scripts_v1',
@@ -8,28 +10,110 @@ const STORAGE_KEYS = {
   USER_PROFILE: 'exec_voice_user_profile_v1'
 };
 
-export function getCompletedDays() {
+function getTodayDateKey() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getYesterdayDateKey() {
+  const prev = new Date();
+  prev.setDate(prev.getDate() - 1);
+  const y = prev.getFullYear();
+  const m = String(prev.getMonth() + 1).padStart(2, '0');
+  const d = String(prev.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getCompletedDaysMap() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.COMPLETED_DAYS);
-    return raw ? JSON.parse(raw) : [1]; // Start with day 1 active or done
+    const rawV2 = localStorage.getItem(STORAGE_KEYS.COMPLETED_DAYS_BY_TRACK);
+    if (rawV2) {
+      const parsed = JSON.parse(rawV2);
+      return {
+        executive: Array.isArray(parsed?.executive) ? parsed.executive : [],
+        career_mastery: Array.isArray(parsed?.career_mastery) ? parsed.career_mastery : []
+      };
+    }
+    // Migrate legacy v1 array into executive track if present
+    const rawV1 = localStorage.getItem(STORAGE_KEYS.COMPLETED_DAYS);
+    if (rawV1) {
+      const legacy = JSON.parse(rawV1);
+      const migrated = {
+        executive: Array.isArray(legacy) ? legacy : [],
+        career_mastery: []
+      };
+      localStorage.setItem(STORAGE_KEYS.COMPLETED_DAYS_BY_TRACK, JSON.stringify(migrated));
+      return migrated;
+    }
+    return { executive: [], career_mastery: [] };
   } catch {
-    return [1];
+    return { executive: [], career_mastery: [] };
   }
 }
 
-export function saveCompletedDay(dayNumber) {
+export function getCompletedDays(trackId = null) {
+  const active = trackId || getActiveTrack();
+  const map = getCompletedDaysMap();
+  return Array.isArray(map[active]) ? [...map[active]] : [];
+}
+
+export function getPracticeStreak() {
   try {
-    const current = getCompletedDays();
-    if (!current.includes(dayNumber)) {
-      current.push(dayNumber);
-      localStorage.setItem(STORAGE_KEYS.COMPLETED_DAYS, JSON.stringify(current));
+    const raw = localStorage.getItem(STORAGE_KEYS.STREAK);
+    if (!raw) return { count: 0, lastDate: null };
+    const parsed = JSON.parse(raw);
+    const today = getTodayDateKey();
+    const yesterday = getYesterdayDateKey();
+    if (parsed.lastDate === today || parsed.lastDate === yesterday) {
+      return { count: Number(parsed.count) || 0, lastDate: parsed.lastDate };
     }
-    
-    // Add 9 minutes to total practice
-    const mins = getTotalMinutes() + 9;
-    localStorage.setItem(STORAGE_KEYS.TOTAL_MINUTES, mins.toString());
-    
-    // Update last practice
+    return { count: 0, lastDate: parsed.lastDate || null };
+  } catch {
+    return { count: 0, lastDate: null };
+  }
+}
+
+function recordPracticeStreakDay() {
+  try {
+    const today = getTodayDateKey();
+    const yesterday = getYesterdayDateKey();
+    const raw = localStorage.getItem(STORAGE_KEYS.STREAK);
+    const parsed = raw ? JSON.parse(raw) : { count: 0, lastDate: null };
+    if (parsed.lastDate === today) return parsed;
+    const nextCount = parsed.lastDate === yesterday ? (Number(parsed.count) || 0) + 1 : 1;
+    const updated = { count: nextCount, lastDate: today };
+    localStorage.setItem(STORAGE_KEYS.STREAK, JSON.stringify(updated));
+    return updated;
+  } catch {
+    return { count: 1, lastDate: getTodayDateKey() };
+  }
+}
+
+export function saveCompletedDay(dayNumber, trackId = null, minutesToAdd = 9) {
+  try {
+    const active = trackId || getActiveTrack();
+    const map = getCompletedDaysMap();
+    const current = Array.isArray(map[active]) ? [...map[active]] : [];
+    const wasAlreadyCompleted = current.includes(dayNumber);
+
+    if (!wasAlreadyCompleted) {
+      current.push(dayNumber);
+      current.sort((a, b) => a - b);
+      map[active] = current;
+      localStorage.setItem(STORAGE_KEYS.COMPLETED_DAYS_BY_TRACK, JSON.stringify(map));
+      if (active === 'executive') {
+        localStorage.setItem(STORAGE_KEYS.COMPLETED_DAYS, JSON.stringify(current));
+      }
+
+      // Only add practice minutes the first time this day is completed
+      const mins = getTotalMinutes() + Math.max(1, Number(minutesToAdd) || 9);
+      localStorage.setItem(STORAGE_KEYS.TOTAL_MINUTES, mins.toString());
+    }
+
+    recordPracticeStreakDay();
     localStorage.setItem(STORAGE_KEYS.LAST_PRACTICE, new Date().toISOString());
     return current;
   } catch {
@@ -40,9 +124,77 @@ export function saveCompletedDay(dayNumber) {
 export function getTotalMinutes() {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.TOTAL_MINUTES);
-    return raw ? parseInt(raw, 10) : 9;
+    return raw ? parseInt(raw, 10) || 0 : 0;
   } catch {
-    return 9;
+    return 0;
+  }
+}
+
+// ==============================================================================
+// Horizontal Day-by-Day Task Progress (Per-Track, Per-Day, Per-Task)
+// ==============================================================================
+
+function getAllDailyTasksMap() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.DAILY_TASKS);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function getDailyTaskProgress(trackId, dayNumber) {
+  const active = trackId || getActiveTrack();
+  const map = getAllDailyTasksMap();
+  const entry = map?.[active]?.[String(dayNumber)];
+  return {
+    completedTasks: Array.isArray(entry?.completedTasks) ? entry.completedTasks : [],
+    lastTaskId: entry?.lastTaskId || 1,
+    takeaway: typeof entry?.takeaway === 'string' ? entry.takeaway : getDayNotes(`${active}_${dayNumber}`) || getDayNotes(dayNumber) || '',
+    updatedAt: entry?.updatedAt || null
+  };
+}
+
+export function setDailyTaskStatus(trackId, dayNumber, taskId, isDone = true, nextTaskId = null) {
+  try {
+    const active = trackId || getActiveTrack();
+    const map = getAllDailyTasksMap();
+    if (!map[active]) map[active] = {};
+    const existing = map[active][String(dayNumber)] || { completedTasks: [], lastTaskId: 1, takeaway: '' };
+    const set = new Set(Array.isArray(existing.completedTasks) ? existing.completedTasks : []);
+    if (isDone) set.add(taskId);
+    else set.delete(taskId);
+
+    const updatedEntry = {
+      ...existing,
+      completedTasks: Array.from(set).sort((a, b) => a - b),
+      lastTaskId: nextTaskId || taskId,
+      updatedAt: new Date().toISOString()
+    };
+    map[active][String(dayNumber)] = updatedEntry;
+    localStorage.setItem(STORAGE_KEYS.DAILY_TASKS, JSON.stringify(map));
+    return updatedEntry;
+  } catch {
+    return { completedTasks: [], lastTaskId: taskId, takeaway: '' };
+  }
+}
+
+export function saveDailyTakeaway(trackId, dayNumber, takeaway) {
+  try {
+    const active = trackId || getActiveTrack();
+    const map = getAllDailyTasksMap();
+    if (!map[active]) map[active] = {};
+    const existing = map[active][String(dayNumber)] || { completedTasks: [], lastTaskId: 10, takeaway: '' };
+    map[active][String(dayNumber)] = {
+      ...existing,
+      takeaway,
+      updatedAt: new Date().toISOString()
+    };
+    localStorage.setItem(STORAGE_KEYS.DAILY_TASKS, JSON.stringify(map));
+    saveDayNotes(`${active}_${dayNumber}`, takeaway);
+    return map[active][String(dayNumber)];
+  } catch {
+    return { completedTasks: [], lastTaskId: 10, takeaway };
   }
 }
 

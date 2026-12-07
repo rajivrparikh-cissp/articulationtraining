@@ -19,8 +19,15 @@ import {
   getUserProfile,
   saveUserProfile,
   exportAllProgressJson,
-  importAllProgressJson
+  importAllProgressJson,
+  getPracticeStreak,
+  getVocalFoundationsProgress,
+  getMasteredWords,
+  getMasteredTwisters,
+  getSpeechProfileRatings,
+  getDailyTaskProgress
 } from '../utils/storage';
+import { getMilestoneForDay } from '../utils/dailyJourneyPlan';
 import BaselineAudioComparison from './BaselineAudioComparison';
 import confetti from 'canvas-confetti';
 
@@ -32,7 +39,9 @@ export default function ProgressDashboard({
   curriculum = CURRICULUM,
   weeksMeta = WEEKS_META,
   activeTrack = 'executive',
-  onSwitchTrack
+  onSwitchTrack,
+  personalPlan = null,
+  onRetakeOnboarding
 }) {
   const [profile, setProfile] = useState(getUserProfile());
   const [showCertificate, setShowCertificate] = useState(false);
@@ -42,6 +51,12 @@ export default function ProgressDashboard({
 
   const completedCount = completedDays.length;
   const progressPercent = Math.min(100, Math.round((completedCount / 28) * 100));
+  const certificateUnlocked = completedCount >= 24;
+  const streak = getPracticeStreak();
+  const foundationsDone = getVocalFoundationsProgress().completedIds.length;
+  const wordsMastered = getMasteredWords().length;
+  const twistersMastered = getMasteredTwisters().length;
+  const profileRated = Object.keys(getSpeechProfileRatings()).length;
 
   const handleDownloadPlaybook = () => {
     let content = `# EXECUTIVE VOICE: 28-DAY ARTICULATION PLAYBOOK\n`;
@@ -51,17 +66,21 @@ export default function ProgressDashboard({
     content += `Daily Routine: 9 Minutes a Day (2m Thought Structuring, 4m Live Vocalization, 3m Gravitas Audit)\n\n`;
     content += `---\n\n`;
 
-    CURRICULUM.forEach((day) => {
-      content += `### Day ${day.day}: ${day.title} (${day.category})\n`;
-      content += `**Tagline:** "${day.tagline}"\n`;
-      content += `**Standard:** ${day.objective}\n`;
-      content += `**Insight:** ${day.coreInsight}\n`;
-      content += `**Framework:** ${day.framework.name}\n`;
-      day.framework.steps.forEach((s) => {
-        content += `- ${s.name}: ${s.desc}\n`;
+    curriculum.forEach((day) => {
+      content += `### Day ${day.day}: ${day.title} (${day.category || ''})\n`;
+      if (day.tagline) content += `**Tagline:** "${day.tagline}"\n`;
+      if (day.objective) content += `**Standard:** ${day.objective}\n`;
+      if (day.coreInsight) content += `**Insight:** ${day.coreInsight}\n`;
+      const fwName = typeof day.framework === 'string' ? day.framework : day.framework?.name;
+      if (fwName) content += `**Framework:** ${fwName}\n`;
+      const fwSteps = Array.isArray(day.steps) ? day.steps : day.framework?.steps || [];
+      fwSteps.forEach((s) => {
+        content += typeof s === 'string' ? `- ${s}\n` : `- ${s.name}: ${s.desc}\n`;
       });
-      content += `\n**❌ Manager Answer:** "${day.managerVsLeader.manager}"\n`;
-      content += `**✅ Executive Leader Anchor:** "${day.managerVsLeader.leader}"\n\n`;
+      if (day.managerVsLeader) {
+        content += `\n**❌ Manager Answer:** "${day.managerVsLeader.manager}"\n`;
+        content += `**✅ Executive Leader Anchor:** "${day.managerVsLeader.leader}"\n\n`;
+      }
       content += `---\n\n`;
     });
 
@@ -151,10 +170,16 @@ export default function ProgressDashboard({
 
             <button
               onClick={handleTriggerCertificate}
-              className="flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 text-xs font-bold shadow-lg shadow-amber-500/20 transition-all hover:scale-102"
+              disabled={!certificateUnlocked}
+              title={certificateUnlocked ? 'View & Print Graduation Certificate' : 'Complete at least 24 of 28 days to unlock your Graduation Certificate'}
+              className={`flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                certificateUnlocked
+                  ? 'bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 shadow-lg shadow-amber-500/20 hover:scale-102 cursor-pointer'
+                  : 'bg-slate-800/80 text-slate-400 border border-slate-700 cursor-not-allowed'
+              }`}
             >
               <Award className="w-4 h-4" />
-              <span>Executive Certificate</span>
+              <span>{certificateUnlocked ? 'Executive Certificate' : `Certificate (${completedCount}/24 Days)`}</span>
             </button>
           </div>
         </div>
@@ -183,10 +208,45 @@ export default function ProgressDashboard({
           </div>
 
           <div className="p-3.5 bg-slate-950/60 rounded-xl border border-slate-800">
-            <span className="text-xs text-slate-400 block mb-1">Target Trajectory</span>
-            <span className="text-sm font-bold text-amber-300 truncate block mt-1">
-              {profile.targetRole}
+            <span className="text-xs text-slate-400 block mb-1">Daily Streak</span>
+            <span className="text-2xl font-black font-mono text-amber-300 flex items-center gap-1.5">
+              <Flame className="w-5 h-5 text-amber-400" />
+              {streak.count} <span className="text-sm font-normal text-slate-500">days</span>
             </span>
+          </div>
+        </div>
+
+        {/* Unified Cross-Lab Mastery Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-4">
+          <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+            <span className="text-[10px] uppercase font-bold text-slate-400 block">5 Vocal Foundations</span>
+            <span className="text-sm font-black text-white">{foundationsDone} / 5</span>
+          </div>
+          <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+            <span className="text-[10px] uppercase font-bold text-slate-400 block">Executive Lexicon</span>
+            <span className="text-sm font-black text-white">{wordsMastered} / 18</span>
+          </div>
+          <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+            <span className="text-[10px] uppercase font-bold text-slate-400 block">Tongue Twisters</span>
+            <span className="text-sm font-black text-white">{twistersMastered} / 29</span>
+          </div>
+          <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+            <span className="text-[10px] uppercase font-bold text-slate-400 block">Speech Profile</span>
+            <span className="text-sm font-black text-white">{profileRated} / 24</span>
+          </div>
+          <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between gap-2">
+            <div>
+              <span className="text-[10px] uppercase font-bold text-slate-400 block">Daily Pacing</span>
+              <span className="text-sm font-black text-amber-300">{personalPlan?.dailyMinutes || 9} min/day</span>
+            </div>
+            {onRetakeOnboarding && (
+              <button
+                onClick={onRetakeOnboarding}
+                className="text-[10px] font-bold text-amber-400 hover:underline cursor-pointer"
+              >
+                Edit
+              </button>
+            )}
           </div>
         </div>
 
@@ -321,6 +381,9 @@ export default function ProgressDashboard({
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-7 gap-3">
                 {weekDays.map((day) => {
                   const isDone = completedDays.includes(day.day);
+                  const taskProg = getDailyTaskProgress(activeTrack, day.day);
+                  const taskCount = taskProg.completedTasks.length;
+                  const milestone = getMilestoneForDay(day.day, activeTrack);
 
                   return (
                     <div
@@ -329,13 +392,16 @@ export default function ProgressDashboard({
                       className={`cursor-pointer p-4 rounded-xl border text-left transition-all hover:scale-102 flex flex-col justify-between ${
                         isDone
                           ? 'bg-slate-950 border-emerald-500/40 hover:border-emerald-400 shadow-sm'
+                          : taskCount > 0
+                          ? 'bg-slate-950/80 border-amber-400/50 hover:border-amber-300'
                           : 'bg-slate-950/70 border-slate-800 hover:border-amber-400/60'
                       }`}
                     >
                       <div>
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-xs font-mono font-bold text-amber-400">
-                            Day {day.day}
+                          <span className="text-xs font-mono font-bold text-amber-400 flex items-center gap-1">
+                            <span>Day {day.day}</span>
+                            {milestone && <span title={milestone.badge} className="text-amber-300">★</span>}
                           </span>
                           {isDone ? (
                             <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0" />
@@ -348,8 +414,8 @@ export default function ProgressDashboard({
                         </h4>
                       </div>
 
-                      <div className="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-500">
-                        <span>{day.category}</span>
+                      <div className="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
+                        <span>{isDone ? 'Complete ✓' : taskCount > 0 ? `${taskCount} tasks done` : day.category}</span>
                         <ArrowRight className="w-3 h-3 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
                       </div>
                     </div>
