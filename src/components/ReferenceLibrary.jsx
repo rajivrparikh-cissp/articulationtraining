@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import LipOverlapAnimation from './LipOverlapAnimation';
-import PalateFoldAnimation from './PalateFoldAnimation';
-import BroadJawVowelsAnimation from './BroadJawVowelsAnimation';
+import ArticulatorDrillAnimator from './ArticulatorDrillAnimator';
 import {
   BookOpen,
   Wind,
@@ -469,21 +467,7 @@ export default function ReferenceLibrary({ highContrast = false, fontScale = 1.0
                       {idx + 1}. {drill.title}
                     </div>
                     <p className="text-xs text-slate-300 leading-relaxed">{drill.instruction}</p>
-                    {drill.title === 'Alternating Lip Overlap' && <LipOverlapAnimation />}
-                    {drill.title === 'Palate Fold & Outward Stretch' && <PalateFoldAnimation />}
-                    {drill.title === 'Broad-Jaw Prolonged Vowels' && <BroadJawVowelsAnimation />}
-                    {drill.title !== 'Broad-Jaw Prolonged Vowels' && drill.tokens && (
-                      <div className="mt-3 space-y-1.5">
-                        {drill.tokens.map((line) => (
-                          <div
-                            key={line}
-                            className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 font-mono text-xs text-amber-200"
-                          >
-                            {line}
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                    <ArticulatorDrillAnimator drill={drill} />
                   </div>
                 ))}
               </div>

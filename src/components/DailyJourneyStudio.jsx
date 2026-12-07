@@ -39,9 +39,9 @@ import {
 import { analyzeTranscript, soundEngine } from '../utils/audioUtils';
 import { streamExecutiveAudit } from '../utils/ollamaClient';
 import { getActiveLlmProvider } from '../utils/llmClient';
-import LipOverlapAnimation from './LipOverlapAnimation';
-import PalateFoldAnimation from './PalateFoldAnimation';
-import BroadJawVowelsAnimation from './BroadJawVowelsAnimation';
+import BreathingPacerAnimation from './BreathingPacerAnimation';
+import ArticulatorDrillAnimator from './ArticulatorDrillAnimator';
+import PhonemePlacementVisual from './PhonemePlacementVisual';
 
 export default function DailyJourneyStudio({
   dayData,
@@ -649,7 +649,12 @@ export default function DailyJourneyStudio({
               </div>
             </div>
 
-            {/* Interactive Guided Pitch-Ladder & Spoken Sample */}
+            {/* Task 1: Guided Diaphragm Breathing Pacer (all 10 breathing drills across Days 1–28) */}
+            {activeTask.kind === 'breath' && activeTask.payload?.drill?.id && (
+              <BreathingPacerAnimation drillId={activeTask.payload.drill.id} />
+            )}
+
+            {/* Task 2: Interactive Guided Pitch-Ladder & Spoken Sample */}
             {activeTask.payload?.drill?.sample && (
               <div className="p-5 rounded-2xl bg-slate-950/80 border border-amber-400/30 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -795,21 +800,7 @@ export default function DailyJourneyStudio({
                   </div>
                   <h4 className="text-sm font-extrabold text-white">{drill.title}</h4>
                   <p className="text-xs text-slate-300 leading-relaxed">{drill.instruction}</p>
-                  {drill.title === 'Alternating Lip Overlap' && <LipOverlapAnimation />}
-                  {drill.title === 'Palate Fold & Outward Stretch' && <PalateFoldAnimation />}
-                  {drill.title === 'Broad-Jaw Prolonged Vowels' && <BroadJawVowelsAnimation />}
-                  {drill.title !== 'Broad-Jaw Prolonged Vowels' && Array.isArray(drill.tokens) && drill.tokens.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {drill.tokens.slice(0, 4).map((tok, ti) => (
-                        <span
-                          key={ti}
-                          className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-900 text-amber-200 border border-slate-700"
-                        >
-                          {tok}
-                        </span>
-                      ))}
-                    </div>
-                  )}
+                  <ArticulatorDrillAnimator drill={drill} />
                 </div>
               );
             })}
@@ -830,6 +821,19 @@ export default function DailyJourneyStudio({
                 <p className="text-xs text-slate-400">
                   {activeTask.payload.oratory.instruction || activeTask.payload.oratory.focus}
                 </p>
+                <button
+                  onClick={() =>
+                    speakWord(activeTask.payload.oratory.text || activeTask.payload.oratory.excerpt || '', {
+                      lang: 'en-AU',
+                      rate: 0.84,
+                      pitch: 0.9
+                    })
+                  }
+                  className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-amber-300 inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Volume2 className="w-4 h-4" />
+                  <span>Hear Model Oratory Cadence</span>
+                </button>
               </div>
             ) : (
               <div className="p-6 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-4">
@@ -861,17 +865,29 @@ export default function DailyJourneyStudio({
                   “{activeTask.payload?.twister?.phrase}”
                 </div>
 
+                <PhonemePlacementVisual category={activeTask.payload?.twister?.category} />
+
                 <p className="text-xs text-slate-300 bg-slate-900/90 p-3 rounded-xl border border-slate-800">
                   <strong className="text-amber-300">Articulation Tip:</strong> {activeTask.payload?.twister?.tip}
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3">
                   <button
-                    onClick={() => speakWord(activeTask.payload?.twister?.phrase || '')}
+                    onClick={() =>
+                      speakWord(activeTask.payload?.twister?.phrase || '', {
+                        lang: 'en-AU',
+                        rate:
+                          twisterTempo === 'Slow Precision'
+                            ? 0.7
+                            : twisterTempo === 'Rapid Clarity'
+                              ? 1.14
+                              : 0.92
+                      })
+                    }
                     className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer"
                   >
                     <Volume2 className="w-4 h-4 text-amber-400" />
-                    <span>Hear Model Pronunciation</span>
+                    <span>Hear Model ({twisterTempo})</span>
                   </button>
                   {activeTask.payload?.twister?.id && (
                     <button
@@ -930,10 +946,26 @@ export default function DailyJourneyStudio({
 
               <div className="space-y-2.5 pt-1">
                 {(activeTask.payload.foundation.scripts?.[foundationMode]?.segments || []).map((seg, si) => (
-                  <div key={si} className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-amber-300">
-                      {seg.cue}
-                    </span>
+                  <div key={si} className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-amber-300">
+                        {seg.cue}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          speakWord(seg.text, {
+                            lang: 'en-AU',
+                            rate: seg.tone === 'fast' ? 1.12 : seg.tone === 'slow' ? 0.76 : 0.9,
+                            pitch: seg.tone === 'slow' ? 0.86 : 0.96
+                          })
+                        }
+                        className="px-2.5 py-1 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-700 text-[11px] font-bold text-amber-300 flex items-center gap-1 cursor-pointer"
+                      >
+                        <Volume2 className="w-3.5 h-3.5" />
+                        <span>Hear Model</span>
+                      </button>
+                    </div>
                     <p
                       className="text-sm text-white font-medium leading-relaxed"
                       style={{ fontSize: `${0.95 * fontScale}rem` }}
