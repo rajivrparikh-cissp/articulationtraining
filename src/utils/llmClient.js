@@ -21,8 +21,8 @@ export const LLM_PROVIDERS = [
     region: 'Global',
     supportsNativeAudio: true,
     badge: 'Best for Audio Review',
-    defaultModel: 'gemini-2.5-flash',
-    models: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash'],
+    defaultModel: '',
+    models: [],
     keyPlaceholder: 'AIzaSy...',
     docsUrl: 'https://aistudio.google.com/apikey',
     description:
@@ -33,13 +33,13 @@ export const LLM_PROVIDERS = [
     name: 'OpenAI ChatGPT',
     region: 'Global',
     supportsNativeAudio: true,
-    badge: 'Audio + GPT-4o',
-    defaultModel: 'gpt-4o-audio-preview',
-    models: ['gpt-4o-audio-preview', 'gpt-4o', 'gpt-4o-mini'],
+    badge: 'Audio + GPT',
+    defaultModel: '',
+    models: [],
     keyPlaceholder: 'sk-proj-...',
     docsUrl: 'https://platform.openai.com/api-keys',
     description:
-      'Supports direct audio listening with gpt-4o-audio-preview (WAV/MP3) and elite executive coaching with GPT-4o.'
+      'Supports direct audio listening with audio-capable GPT models (WAV/MP3) and executive coaching.'
   },
   {
     id: 'claude',
@@ -47,8 +47,8 @@ export const LLM_PROVIDERS = [
     region: 'Global',
     supportsNativeAudio: false,
     badge: 'Deep Clinical Coaching',
-    defaultModel: 'claude-sonnet-4-20250514',
-    models: ['claude-sonnet-4-20250514', 'claude-3-5-sonnet-latest', 'claude-3-5-haiku-latest'],
+    defaultModel: '',
+    models: [],
     keyPlaceholder: 'sk-ant-...',
     docsUrl: 'https://console.anthropic.com/settings/keys',
     description:
@@ -60,8 +60,8 @@ export const LLM_PROVIDERS = [
     region: 'Global',
     supportsNativeAudio: false,
     badge: 'Direct & Sharp',
-    defaultModel: 'grok-3',
-    models: ['grok-3', 'grok-3-mini', 'grok-2-latest'],
+    defaultModel: '',
+    models: [],
     keyPlaceholder: 'xai-...',
     docsUrl: 'https://console.x.ai/',
     description:
@@ -73,8 +73,8 @@ export const LLM_PROVIDERS = [
     region: 'China',
     supportsNativeAudio: false,
     badge: 'High-Value Reasoning',
-    defaultModel: 'deepseek-chat',
-    models: ['deepseek-chat', 'deepseek-reasoner'],
+    defaultModel: '',
+    models: [],
     keyPlaceholder: 'sk-...',
     docsUrl: 'https://platform.deepseek.com/api_keys',
     description:
@@ -86,8 +86,8 @@ export const LLM_PROVIDERS = [
     region: 'China',
     supportsNativeAudio: false,
     badge: 'Qwen Max / Plus',
-    defaultModel: 'qwen-max',
-    models: ['qwen-max', 'qwen-plus', 'qwen-turbo'],
+    defaultModel: '',
+    models: [],
     keyPlaceholder: 'sk-...',
     docsUrl: 'https://dashscope.console.aliyun.com/apiKey',
     description:
@@ -99,8 +99,8 @@ export const LLM_PROVIDERS = [
     region: 'China',
     supportsNativeAudio: false,
     badge: 'Long-Context Report',
-    defaultModel: 'kimi-k2-0711-preview',
-    models: ['kimi-k2-0711-preview', 'moonshot-v1-32k', 'moonshot-v1-8k'],
+    defaultModel: '',
+    models: [],
     keyPlaceholder: 'sk-...',
     docsUrl: 'https://platform.moonshot.ai/',
     description:
@@ -111,13 +111,13 @@ export const LLM_PROVIDERS = [
     name: 'Zhipu GLM (BigModel)',
     region: 'China',
     supportsNativeAudio: false,
-    badge: 'GLM-4 Plus',
-    defaultModel: 'glm-4-plus',
-    models: ['glm-4-plus', 'glm-4-air', 'glm-4-flash'],
+    badge: 'GLM Series',
+    defaultModel: '',
+    models: [],
     keyPlaceholder: 'id.secret...',
     docsUrl: 'https://open.bigmodel.cn/usercenter/apikeys',
     description:
-      'Zhipu AI GLM-4 series via OpenAI-compatible API.'
+      'Zhipu AI GLM series via OpenAI-compatible API.'
   },
   {
     id: 'ollama',
@@ -126,7 +126,7 @@ export const LLM_PROVIDERS = [
     supportsNativeAudio: false,
     badge: 'Free & Private',
     defaultModel: 'llama3.2:latest',
-    models: ['llama3.2:latest', 'llama3.1:latest', 'qwen2.5:latest'],
+    models: [],
     keyPlaceholder: 'No API key required',
     docsUrl: 'https://ollama.com',
     description:
@@ -142,7 +142,8 @@ export function getLlmConfig() {
       return {
         providerId: parsed.providerId || 'ollama',
         models: parsed.models || {},
-        apiKeys: parsed.apiKeys || {}
+        apiKeys: parsed.apiKeys || {},
+        fetchedModels: parsed.fetchedModels || {}
       };
     }
   } catch {
@@ -151,7 +152,8 @@ export function getLlmConfig() {
   return {
     providerId: 'ollama',
     models: {},
-    apiKeys: {}
+    apiKeys: {},
+    fetchedModels: {}
   };
 }
 
@@ -168,21 +170,22 @@ export function getActiveLlmProvider() {
   const cfg = getLlmConfig();
   const provider = LLM_PROVIDERS.find((p) => p.id === cfg.providerId) || LLM_PROVIDERS[LLM_PROVIDERS.length - 1];
   const apiKey = (cfg.apiKeys && cfg.apiKeys[provider.id]) || '';
-  const model = (cfg.models && cfg.models[provider.id]) || provider.defaultModel;
-  const isCommercialConfigured = provider.id !== 'ollama' && apiKey.trim().length > 5;
+  const model = (cfg.models && cfg.models[provider.id]) || provider.defaultModel || '';
+  const isCommercialConfigured =
+    provider.id !== 'ollama' && apiKey.trim().length > 5 && Boolean(model.trim());
   return {
     provider,
     apiKey: apiKey.trim(),
-    model,
+    model: model.trim(),
     isCommercialConfigured
   };
 }
 
-async function postViaProxy(targetUrl, headers, body) {
+async function requestViaProxy({ targetUrl, method = 'POST', headers = {}, body = undefined }) {
   const res = await fetch('/api/llm-proxy', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ targetUrl, headers, body })
+    body: JSON.stringify({ targetUrl, method, headers, body })
   });
   const text = await res.text();
   let json = null;
@@ -200,6 +203,158 @@ async function postViaProxy(targetUrl, headers, body) {
     throw new Error(msg);
   }
   return json;
+}
+
+async function postViaProxy(targetUrl, headers, body) {
+  return requestViaProxy({ targetUrl, method: 'POST', headers, body });
+}
+
+function extractNumericVersion(id) {
+  const match = String(id).match(/(\d+(?:\.\d+)?)/);
+  return match ? parseFloat(match[1]) : 0;
+}
+
+/**
+ * Authenticates the API key with the selected provider and fetches the live list
+ * of available models from the provider's API.
+ * Returns Array<{ id: string, label: string }>.
+ */
+export async function fetchAvailableModels(providerId, apiKey) {
+  const trimmedKey = (apiKey || '').trim();
+
+  // Local Ollama
+  if (providerId === 'ollama') {
+    const endpoints = ['/api/ollama/api/tags', 'http://127.0.0.1:11434/api/tags'];
+    for (const url of endpoints) {
+      try {
+        const res = await fetch(url, {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+          signal: AbortSignal.timeout(3000)
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const list = (data.models || [])
+            .map((m) => m.name)
+            .filter(Boolean)
+            .map((id) => ({ id, label: id }));
+          if (list.length === 0) {
+            throw new Error('Ollama is running, but no models are installed yet. Run: ollama pull llama3.2');
+          }
+          return list;
+        }
+      } catch (err) {
+        if (err?.message?.includes('no models are installed')) throw err;
+      }
+    }
+    throw new Error('Local Ollama is offline. Start Ollama on port 11434 first.');
+  }
+
+  if (!trimmedKey) {
+    throw new Error('Please enter your API key first.');
+  }
+
+  // 1. Google Gemini — live models.list via v1beta
+  if (providerId === 'gemini') {
+    const data = await requestViaProxy({
+      targetUrl: 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000',
+      method: 'GET',
+      headers: { 'x-goog-api-key': trimmedKey }
+    });
+
+    const rawModels = Array.isArray(data?.models) ? data.models : [];
+    const usable = rawModels
+      .filter((m) => {
+        const methods = m.supportedGenerationMethods || [];
+        return methods.includes('generateContent');
+      })
+      .map((m) => {
+        const id = String(m.name || '').replace(/^models\//, '');
+        const displayName = m.displayName && m.displayName !== id ? `${m.displayName} (${id})` : id;
+        return { id, label: displayName };
+      })
+      .filter((m) => m.id);
+
+    // Sort Gemini models first, highest version first, then alphabetically
+    usable.sort((a, b) => {
+      const aIsGemini = a.id.startsWith('gemini-') ? 1 : 0;
+      const bIsGemini = b.id.startsWith('gemini-') ? 1 : 0;
+      if (aIsGemini !== bIsGemini) return bIsGemini - aIsGemini;
+
+      const verDiff = extractNumericVersion(b.id) - extractNumericVersion(a.id);
+      if (verDiff !== 0) return verDiff;
+
+      return a.id.localeCompare(b.id);
+    });
+
+    if (usable.length === 0) {
+      throw new Error('Authenticated with Google Gemini, but no generateContent models were returned for this API key.');
+    }
+    return usable;
+  }
+
+  // 2. Anthropic Claude — live /v1/models
+  if (providerId === 'claude') {
+    const data = await requestViaProxy({
+      targetUrl: 'https://api.anthropic.com/v1/models?limit=100',
+      method: 'GET',
+      headers: {
+        'x-api-key': trimmedKey,
+        'anthropic-version': '2023-06-01'
+      }
+    });
+    const list = (Array.isArray(data?.data) ? data.data : [])
+      .map((m) => ({
+        id: m.id,
+        label: m.display_name ? `${m.display_name} (${m.id})` : m.id
+      }))
+      .filter((m) => m.id);
+    if (list.length === 0) {
+      throw new Error('Authenticated with Anthropic, but no models were returned.');
+    }
+    return list;
+  }
+
+  // 3. OpenAI & OpenAI-compatible providers
+  const modelsEndpointMap = {
+    openai: 'https://api.openai.com/v1/models',
+    grok: 'https://api.x.ai/v1/models',
+    deepseek: 'https://api.deepseek.com/models',
+    qwen: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1/models',
+    kimi: 'https://api.moonshot.ai/v1/models',
+    glm: 'https://open.bigmodel.cn/api/paas/v4/models'
+  };
+
+  const targetUrl = modelsEndpointMap[providerId];
+  if (!targetUrl) {
+    throw new Error(`Model listing is not configured for provider: ${providerId}`);
+  }
+
+  const data = await requestViaProxy({
+    targetUrl,
+    method: 'GET',
+    headers: { Authorization: `Bearer ${trimmedKey}` }
+  });
+
+  let rawList = Array.isArray(data?.data) ? data.data : [];
+
+  if (providerId === 'openai') {
+    const excluded = /(embedding|whisper|tts-|dall-e|moderation|babbage|davinci|curie|ada|sora|transcribe|image)/i;
+    const filtered = rawList.filter((m) => m.id && !excluded.test(m.id));
+    if (filtered.length > 0) rawList = filtered;
+    rawList.sort((a, b) => (b.created || 0) - (a.created || 0));
+  } else {
+    rawList.sort((a, b) => (b.created || 0) - (a.created || 0) || String(a.id).localeCompare(String(b.id)));
+  }
+
+  const list = rawList
+    .map((m) => ({ id: m.id, label: m.id }))
+    .filter((m) => m.id);
+
+  if (list.length === 0) {
+    throw new Error('API key authenticated, but no models were returned by the provider.');
+  }
+  return list;
 }
 
 /**
@@ -223,12 +378,17 @@ export async function generateWithCommercialLlm({
   if (!apiKey) {
     throw new Error(`No API key saved for ${provider.name}. Open AI Brain Settings to add your key.`);
   }
+  if (!model) {
+    throw new Error(
+      `No model selected for ${provider.name}. Open AI Brain Settings, authenticate your API key, and select an available model.`
+    );
+  }
 
   // 1. Google Gemini (Native Multimodal Audio + Text)
   if (provider.id === 'gemini') {
     const targetUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
       model
-    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    )}:generateContent`;
 
     const parts = [];
     if (audioData?.base64 && audioData?.mimeType) {
@@ -252,7 +412,7 @@ export async function generateWithCommercialLlm({
       }
     };
 
-    const data = await postViaProxy(targetUrl, {}, body);
+    const data = await postViaProxy(targetUrl, { 'x-goog-api-key': apiKey }, body);
     const outText =
       data?.candidates?.[0]?.content?.parts
         ?.map((p) => p.text || '')

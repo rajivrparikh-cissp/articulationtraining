@@ -263,11 +263,18 @@ function handleLlmProxy(req, res) {
     if (aborted) return;
     try {
       const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-      const { targetUrl, headers = {}, body } = parsed || {};
+      const { targetUrl, method = 'POST', headers = {}, body } = parsed || {};
 
       if (!targetUrl || typeof targetUrl !== 'string') {
         res.writeHead(400, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: 'Missing targetUrl' }));
+        return;
+      }
+
+      const upstreamMethod = String(method || 'POST').toUpperCase();
+      if (upstreamMethod !== 'GET' && upstreamMethod !== 'POST') {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: `Unsupported proxy method: ${upstreamMethod}` }));
         return;
       }
 
@@ -278,19 +285,31 @@ function handleLlmProxy(req, res) {
         return;
       }
 
-      const payloadString = typeof body === 'string' ? body : JSON.stringify(body || {});
-      const outHeaders = {
-        'Content-Type': 'application/json',
-        'Content-Length': Buffer.byteLength(payloadString),
-        ...headers
-      };
+      const payloadString =
+        upstreamMethod === 'POST'
+          ? typeof body === 'string'
+            ? body
+            : JSON.stringify(body || {})
+          : null;
+
+      const outHeaders =
+        upstreamMethod === 'POST'
+          ? {
+              'Content-Type': 'application/json',
+              'Content-Length': Buffer.byteLength(payloadString),
+              ...headers
+            }
+          : {
+              Accept: 'application/json',
+              ...headers
+            };
 
       const upstreamReq = https.request(
         {
           hostname: urlObj.hostname,
           port: urlObj.port || 443,
           path: urlObj.pathname + urlObj.search,
-          method: 'POST',
+          method: upstreamMethod,
           headers: outHeaders
         },
         (upstreamRes) => {
@@ -306,7 +325,9 @@ function handleLlmProxy(req, res) {
         res.end(JSON.stringify({ error: 'Upstream LLM provider unreachable', details: err.message }));
       });
 
-      upstreamReq.write(payloadString);
+      if (payloadString !== null) {
+        upstreamReq.write(payloadString);
+      }
       upstreamReq.end();
     } catch (err) {
       res.writeHead(400, { 'Content-Type': 'application/json' });
