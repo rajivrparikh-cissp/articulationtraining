@@ -202,28 +202,61 @@ export const PITCH_AND_PROJECTION_DRILLS = [
     category: 'Pitch Control',
     title: 'Establish & Lower Natural Pitch Range',
     instruction:
-      'Sing "ah" at a comfortable note, then step down one note at a time without strain, then step upward to find your full range. If your everyday pitch is too high, consciously lower it a half-tone at a time in conversation with careful enunciation.'
+      'Sing "ah" at a comfortable note, then step down one note at a time without strain, then step upward to find your full range. If your everyday pitch is too high, consciously lower it a half-tone at a time in conversation with careful enunciation.',
+    sample: {
+      hasPitchLadder: true,
+      steps: [
+        { short: 'Center', cue: 'Comfortable "Ahhh"', baritone: 'D3', alto: 'A3' },
+        { short: 'Down 1', cue: 'Relaxed chest', baritone: 'C3', alto: 'G3' },
+        { short: 'Down 2', cue: 'Warm floor (no strain)', baritone: 'B2', alto: 'F3' },
+        { short: 'Center', cue: 'Reset to home', baritone: 'D3', alto: 'A3' },
+        { short: 'Up 1', cue: 'Open throat', baritone: 'E3', alto: 'B3' },
+        { short: 'Up 2', cue: 'Clear upper range', baritone: 'F#3', alto: 'C#4' },
+        { short: '−½ Tone', cue: 'Executive anchor', baritone: 'C#3', alto: 'G#3' }
+      ],
+      spokenCue: 'Now carry that −½ tone grounded resonance into a real sentence with crisp consonant endings:',
+      conversationSample:
+        'Good morning everyone. Let us align on the three priorities that matter most this quarter, and lock in clear ownership before we close.'
+    }
   },
   {
     id: 'pitch-volume-ah',
     category: 'Pitch Control',
     title: 'Dynamic "Ah" Volume & Pitch Ladder',
     instruction:
-      'Sing "ah" at normal volume and smoothly increase loudness until just before strain. Repeat at varied higher and lower pitch levels—then apply the same relaxed control while reciting letters, numbers, days of the week, or months.'
+      'Sing "ah" at normal volume and smoothly increase loudness until just before strain. Repeat at varied higher and lower pitch levels—then apply the same relaxed control while reciting letters, numbers, days of the week, or months.',
+    sample: {
+      hasPitchLadder: true,
+      spokenCue: 'Practice smooth volume swells without throat tension on this counting & calendar drill:',
+      conversationSample:
+        'Monday, Tuesday, Wednesday, Thursday, Friday. One, two, three, four, five — steady breath, resonant chest, zero throat strain.'
+    }
   },
   {
     id: 'constriction-reduction',
     category: 'Forward Projection',
     title: '3-Stage Constriction Reduction (Lying → Sitting → Standing)',
     instruction:
-      'Stage A (Lying): Breathe abdominally with hanging open jaw, exhale with a breathy sigh "ah," then count slowly 1–5. Stage B (Sitting): Count 1–5 with full voice. Stage C (Standing): Build to open phonation counting to 100, taking a fresh breath every 5 numbers.'
+      'Stage A (Lying): Breathe abdominally with hanging open jaw, exhale with a breathy sigh "ah," then count slowly 1–5. Stage B (Sitting): Count 1–5 with full voice. Stage C (Standing): Build to open phonation counting to 100, taking a fresh breath every 5 numbers.',
+    sample: {
+      hasPitchLadder: false,
+      spokenCue: 'Exhale with an open, unhurried sigh into full, relaxed voice:',
+      conversationSample:
+        'Ahhh... One, two, three, four, five. Fresh quiet breath. Six, seven, eight, nine, ten. Open jaw, forward sound.'
+    }
   },
   {
     id: 'reduce-breathiness',
     category: 'Forward Projection',
     title: 'Eliminate Breathiness ("High Vocal Focus")',
     instruction:
-      'Record yourself making "ee" and "ah" sounds, increasing loudness until escaping air vanishes and you feel vibration around the bridge of your nose (high vocal focus). Hold that exact forward sensation while gradually lowering volume without losing fullness.'
+      'Record yourself making "ee" and "ah" sounds, increasing loudness until escaping air vanishes and you feel vibration around the bridge of your nose (high vocal focus). Hold that exact forward sensation while gradually lowering volume without losing fullness.',
+    sample: {
+      hasPitchLadder: false,
+      spokenCue: 'Feel the forward buzz at the lips and nose bridge, then speak cleanly:',
+      conversationSample:
+        'Mmmm-eee-ahhh. Our delivery roadmap is clear, resilient, and fully funded for Q3 execution.'
+    }
   }
 ];
 

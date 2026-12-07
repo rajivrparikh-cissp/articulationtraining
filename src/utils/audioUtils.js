@@ -61,6 +61,115 @@ class SoundEngine {
       // Audio autoplay policy fallback
     }
   }
+
+  stopPitchLadder() {
+    if (Array.isArray(this._ladderTimers)) {
+      this._ladderTimers.forEach((id) => clearTimeout(id));
+    }
+    this._ladderTimers = [];
+    if (Array.isArray(this._ladderNodes)) {
+      this._ladderNodes.forEach((n) => {
+        try {
+          n.stop();
+        } catch {
+          // ignore
+        }
+      });
+    }
+    this._ladderNodes = [];
+  }
+
+  /**
+   * Plays a warm, vocal-friendly 7-step pitch ladder sample for
+   * "Establish & Lower Natural Pitch Range" (Center -> Down 1 -> Down 2 ->
+   * Center -> Up 1 -> Up 2 -> Grounded Executive -1/2 Tone).
+   */
+  playPitchLadder(register = 'baritone', onStepChange = null, onDone = null) {
+    this.stopPitchLadder();
+    try {
+      this.init();
+      if (!this.ctx) return;
+
+      const sequences = {
+        baritone: [
+          { note: 'D3', hz: 146.83, label: 'Start: Comfortable "Ah"' },
+          { note: 'C3', hz: 130.81, label: 'Step Down 1 Note' },
+          { note: 'B2', hz: 123.47, label: 'Step Down 2 Notes (No Strain)' },
+          { note: 'D3', hz: 146.83, label: 'Return to Center' },
+          { note: 'E3', hz: 164.81, label: 'Step Up 1 Note' },
+          { note: 'F#3', hz: 185.0, label: 'Step Up 2 Notes' },
+          { note: 'C#3', hz: 138.59, label: 'Executive Anchor (−½ Tone)' }
+        ],
+        alto: [
+          { note: 'A3', hz: 220.0, label: 'Start: Comfortable "Ah"' },
+          { note: 'G3', hz: 196.0, label: 'Step Down 1 Note' },
+          { note: 'F3', hz: 174.61, label: 'Step Down 2 Notes (No Strain)' },
+          { note: 'A3', hz: 220.0, label: 'Return to Center' },
+          { note: 'B3', hz: 246.94, label: 'Step Up 1 Note' },
+          { note: 'C#4', hz: 277.18, label: 'Step Up 2 Notes' },
+          { note: 'G#3', hz: 207.65, label: 'Executive Anchor (−½ Tone)' }
+        ]
+      };
+
+      const steps = sequences[register] || sequences.baritone;
+      const stepDurationSec = 1.45;
+      const gapSec = 0.25;
+      const strideSec = stepDurationSec + gapSec;
+      const startTime = this.ctx.currentTime + 0.05;
+
+      this._ladderTimers = [];
+      this._ladderNodes = [];
+
+      steps.forEach((step, idx) => {
+        const t0 = startTime + idx * strideSec;
+        const tEnd = t0 + stepDurationSec;
+
+        // Warm fundamental (triangle) + soft overtone (sine) to mimic vocal hum
+        const osc1 = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        const filter = this.ctx.createBiquadFilter();
+
+        osc1.type = 'triangle';
+        osc1.frequency.setValueAtTime(step.hz, t0);
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(step.hz * 2, t0);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(900, t0);
+
+        gain.gain.setValueAtTime(0.001, t0);
+        gain.gain.linearRampToValueAtTime(0.22, t0 + 0.14);
+        gain.gain.setValueAtTime(0.2, tEnd - 0.2);
+        gain.gain.exponentialRampToValueAtTime(0.001, tEnd);
+
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc1.start(t0);
+        osc2.start(t0);
+        osc1.stop(tEnd + 0.02);
+        osc2.stop(tEnd + 0.02);
+
+        this._ladderNodes.push(osc1, osc2);
+
+        const timerId = setTimeout(() => {
+          if (onStepChange) onStepChange(idx, step);
+        }, Math.round(idx * strideSec * 1000));
+        this._ladderTimers.push(timerId);
+      });
+
+      const endTimer = setTimeout(() => {
+        if (onStepChange) onStepChange(-1, null);
+        if (onDone) onDone();
+      }, Math.round(steps.length * strideSec * 1000) + 120);
+      this._ladderTimers.push(endTimer);
+    } catch {
+      if (onDone) onDone();
+    }
+  }
 }
 
 export const soundEngine = new SoundEngine();

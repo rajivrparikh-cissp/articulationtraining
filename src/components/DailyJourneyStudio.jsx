@@ -70,6 +70,11 @@ export default function DailyJourneyStudio({
   const [timerSec, setTimerSec] = useState(30);
   const [timerRunning, setTimerRunning] = useState(false);
 
+  // Task 2 (Resonance / Pitch Ladder) guided sample state
+  const [pitchRegister, setPitchRegister] = useState('baritone');
+  const [ladderPlaying, setLadderPlaying] = useState(false);
+  const [ladderActiveStep, setLadderActiveStep] = useState(-1);
+
   // Task 3 (Articulators) micro-checkboxes
   const [articChecks, setArticChecks] = useState({});
   // Task 4 (Twister) tempo + mastery
@@ -137,6 +142,9 @@ export default function DailyJourneyStudio({
   useEffect(() => {
     setTimerRunning(false);
     setTimerSec(activeTask?.durationSec || 30);
+    soundEngine.stopPitchLadder();
+    setLadderPlaying(false);
+    setLadderActiveStep(-1);
   }, [activeTask?.id, activeTask?.durationSec]);
 
   // Countdown tick
@@ -153,7 +161,10 @@ export default function DailyJourneyStudio({
 
   // Cleanup audio on unmount
   useEffect(() => {
-    return () => stopRecordingCleanup();
+    return () => {
+      stopRecordingCleanup();
+      soundEngine.stopPitchLadder();
+    };
   }, []);
 
   const stopRecordingCleanup = () => {
@@ -311,13 +322,33 @@ export default function DailyJourneyStudio({
     }
   };
 
-  const speakWord = (text) => {
+  const speakWord = (text, options = {}) => {
     if (!('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = 'en-AU';
-    utter.rate = 0.92;
+    utter.lang = options.lang || 'en-AU';
+    utter.rate = options.rate || 0.92;
+    utter.pitch = options.pitch || 1.0;
     window.speechSynthesis.speak(utter);
+  };
+
+  const handleTogglePitchLadder = () => {
+    if (ladderPlaying) {
+      soundEngine.stopPitchLadder();
+      setLadderPlaying(false);
+      setLadderActiveStep(-1);
+      return;
+    }
+    setLadderPlaying(true);
+    setLadderActiveStep(0);
+    soundEngine.playPitchLadder(
+      pitchRegister,
+      (stepIdx) => setLadderActiveStep(stepIdx),
+      () => {
+        setLadderPlaying(false);
+        setLadderActiveStep(-1);
+      }
+    );
   };
 
   const markTaskAndAdvance = (shouldComplete = true) => {
@@ -596,22 +627,143 @@ export default function DailyJourneyStudio({
 
         {/* ----------------- TASK 1 & 2: BREATH / RESONANCE ------------------ */}
         {(activeTask.kind === 'breath' || activeTask.kind === 'resonance') && (
-          <div className="p-5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-3">
-            <div className="text-xs font-black uppercase tracking-wider text-amber-400">
-              Today’s Assigned Drill (Day {dayNum})
+          <div className="space-y-4">
+            <div className="p-5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-3">
+              <div className="text-xs font-black uppercase tracking-wider text-amber-400">
+                Today’s Assigned Drill (Day {dayNum})
+              </div>
+              <h3 className="text-base sm:text-lg font-extrabold text-white">
+                {activeTask.payload?.drill?.title}
+              </h3>
+              <p
+                className="text-sm text-slate-200 leading-relaxed"
+                style={{ fontSize: `${0.95 * fontScale}rem` }}
+              >
+                {activeTask.payload?.drill?.instruction}
+              </p>
+              <div className="pt-2 text-xs text-emerald-300 font-semibold">
+                Clinical cue: Keep shoulders low, jaw unclenched, and feel vibration forward at the lips/sternum—never strain the throat.
+              </div>
             </div>
-            <h3 className="text-base sm:text-lg font-extrabold text-white">
-              {activeTask.payload?.drill?.title}
-            </h3>
-            <p
-              className="text-sm text-slate-200 leading-relaxed"
-              style={{ fontSize: `${0.95 * fontScale}rem` }}
-            >
-              {activeTask.payload?.drill?.instruction}
-            </p>
-            <div className="pt-2 text-xs text-emerald-300 font-semibold">
-              Clinical cue: Keep shoulders low, jaw unclenched, and feel vibration forward at the lips/sternum—never strain the throat.
-            </div>
+
+            {/* Interactive Guided Pitch-Ladder & Spoken Sample */}
+            {activeTask.payload?.drill?.sample && (
+              <div className="p-5 rounded-2xl bg-slate-950/80 border border-amber-400/30 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-black uppercase tracking-wider text-amber-400">
+                      Guided Audio &amp; Spoken Sample
+                    </div>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Listen first, then hum or sing “Ah” along with each note to find your relaxed natural floor.
+                    </p>
+                  </div>
+
+                  {activeTask.payload.drill.sample.hasPitchLadder && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="inline-flex rounded-xl p-1 bg-slate-900 border border-slate-700">
+                        {[
+                          { id: 'baritone', label: 'Lower (Baritone)' },
+                          { id: 'alto', label: 'Higher (Alto)' }
+                        ].map((reg) => (
+                          <button
+                            key={reg.id}
+                            type="button"
+                            onClick={() => {
+                              setPitchRegister(reg.id);
+                              if (ladderPlaying) {
+                                soundEngine.stopPitchLadder();
+                                setLadderPlaying(false);
+                                setLadderActiveStep(-1);
+                              }
+                            }}
+                            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
+                              pitchRegister === reg.id
+                                ? 'bg-amber-400 text-slate-950'
+                                : 'text-slate-300 hover:text-white'
+                            }`}
+                          >
+                            {reg.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleTogglePitchLadder}
+                        className={`min-h-[40px] px-4 rounded-xl text-xs font-extrabold flex items-center gap-1.5 cursor-pointer ${
+                          ladderPlaying
+                            ? 'bg-rose-500 text-white'
+                            : 'bg-amber-400 hover:bg-amber-300 text-slate-950'
+                        }`}
+                      >
+                        {ladderPlaying ? <Square className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                        <span>{ladderPlaying ? 'Stop Pitch Sample' : 'Play “Ah” Pitch Ladder'}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Visual 7-Step Note Ladder */}
+                {Array.isArray(activeTask.payload.drill.sample.steps) && (
+                  <div className="grid grid-cols-2 sm:grid-cols-7 gap-2">
+                    {activeTask.payload.drill.sample.steps.map((st, idx) => {
+                      const isCurrent = ladderActiveStep === idx;
+                      const noteName = pitchRegister === 'alto' ? st.alto : st.baritone;
+                      return (
+                        <div
+                          key={idx}
+                          className={`p-2.5 rounded-xl border text-center transition-all ${
+                            isCurrent
+                              ? 'bg-amber-400 text-slate-950 border-amber-300 scale-[1.03] shadow-md'
+                              : idx === 6
+                              ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200'
+                              : 'bg-slate-900 border-slate-800 text-slate-200'
+                          }`}
+                        >
+                          <div className="text-[10px] font-black uppercase tracking-wider opacity-80">
+                            {idx + 1}. {st.short}
+                          </div>
+                          <div className="text-sm font-black font-mono mt-0.5">{noteName}</div>
+                          <div className="text-[10px] leading-tight mt-0.5 opacity-85">{st.cue}</div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Grounded Conversation Transfer Sample */}
+                {activeTask.payload.drill.sample.conversationSample && (
+                  <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2.5">
+                    <div className="text-xs font-bold text-slate-300">
+                      {activeTask.payload.drill.sample.spokenCue}
+                    </div>
+                    <blockquote
+                      className="text-base sm:text-lg font-semibold font-display text-white leading-snug"
+                      style={{ fontSize: `${1.1 * fontScale}rem` }}
+                    >
+                      “{activeTask.payload.drill.sample.conversationSample}”
+                    </blockquote>
+                    <div className="pt-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          speakWord(activeTask.payload.drill.sample.conversationSample, {
+                            lang: 'en-AU',
+                            rate: 0.86,
+                            pitch: 0.85
+                          })
+                        }
+                        className="px-3.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-amber-300 inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Volume2 className="w-4 h-4" />
+                        <span>Hear Grounded Executive Spoken Sample</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
