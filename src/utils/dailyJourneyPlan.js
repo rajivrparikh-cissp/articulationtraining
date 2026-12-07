@@ -96,6 +96,10 @@ export function getDailyTasksForDay({ trackId = 'executive', dayData, dailyMinut
 
   const isMasteryMode = Number(dailyMinutes) >= 15;
   const isExpressMode = Number(dailyMinutes) <= 5;
+  const frameworkTitle =
+    typeof dayData?.framework === 'string'
+      ? dayData.framework
+      : dayData?.framework?.name || 'Executive Framing';
 
   const allTasks = [
     {
@@ -173,7 +177,7 @@ export function getDailyTasksForDay({ trackId = 'executive', dayData, dailyMinut
     {
       id: 7,
       shortTitle: 'Framework',
-      title: `Structure & Prep: ${dayData?.framework || 'Executive Framing'}`,
+      title: `Structure & Prep: ${frameworkTitle}`,
       phase: 'Structure',
       durationSec: 90,
       durationLabel: '1.5m',

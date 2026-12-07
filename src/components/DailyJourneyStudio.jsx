@@ -307,7 +307,7 @@ export default function DailyJourneyStudio({
     try {
       await streamExecutiveAudit({
         profile: activeProfile,
-        prompt: dayData?.prompt || dayData?.title || 'Executive Articulation Delivery',
+        prompt: dayData?.practicePrompt || dayData?.prompt || dayData?.title || 'Executive Articulation Delivery',
         transcript: transcript || prepBullets || '(No transcript recorded yet — provide coaching for today’s framework.)',
         onToken: (tok) => setAiAuditText((prev) => prev + tok),
         onComplete: (full) => {
@@ -822,12 +822,14 @@ export default function DailyJourneyStudio({
             {activeTask.payload?.oratory ? (
               <div className="p-5 rounded-2xl bg-slate-950/80 border border-amber-400/30 space-y-3">
                 <div className="text-xs font-black uppercase text-amber-400">
-                  Day 18 Classic Oratory Cadence Drill — {activeTask.payload.oratory.speaker}
+                  Day 18 Classic Oratory Cadence Drill — {activeTask.payload.oratory.author || activeTask.payload.oratory.speaker}
                 </div>
                 <blockquote className="text-base sm:text-xl font-semibold font-display text-white leading-relaxed italic">
-                  “{activeTask.payload.oratory.excerpt}”
+                  “{activeTask.payload.oratory.text || activeTask.payload.oratory.excerpt}”
                 </blockquote>
-                <p className="text-xs text-slate-400">{activeTask.payload.oratory.focus}</p>
+                <p className="text-xs text-slate-400">
+                  {activeTask.payload.oratory.instruction || activeTask.payload.oratory.focus}
+                </p>
               </div>
             ) : (
               <div className="p-6 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-4">
@@ -998,15 +1000,20 @@ export default function DailyJourneyStudio({
                         <Volume2 className="w-4 h-4" />
                       </button>
                     </div>
-                    <p className="text-xs text-slate-200">{w.meaning}</p>
-                    {w.amateurAlternative && (
+                    <p className="text-xs text-slate-200 leading-relaxed">
+                      {w.definition || w.meaning}
+                    </p>
+                    {(w.amateurVsExecutive?.amateur || w.amateurAlternative) && (
                       <div className="text-[11px] text-slate-400">
-                        Replace: <span className="line-through text-rose-300">{w.amateurAlternative}</span>
+                        Avoid:{' '}
+                        <span className="line-through text-rose-300">
+                          {w.amateurVsExecutive?.amateur || w.amateurAlternative}
+                        </span>
                       </div>
                     )}
-                    {w.boardroomExample && (
+                    {(w.boardroomContext || w.boardroomExample) && (
                       <p className="text-xs text-slate-300 italic bg-slate-900 p-2.5 rounded-xl border border-slate-800">
-                        “{w.boardroomExample}”
+                        “{w.boardroomContext || w.boardroomExample}”
                       </p>
                     )}
                   </div>
@@ -1028,82 +1035,121 @@ export default function DailyJourneyStudio({
         )}
 
         {/* ----------------- TASK 7: FRAMEWORK & COGNITIVE PREP -------------- */}
-        {activeTask.kind === 'framework' && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <div className="p-5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-3">
-                <div className="text-xs font-black uppercase tracking-wider text-amber-400">
-                  Today’s Executive Framework: {dayData?.framework}
-                </div>
-                <p className="text-sm font-bold text-white">{dayData?.prompt}</p>
-                {Array.isArray(dayData?.steps) && dayData.steps.length > 0 && (
-                  <ol className="space-y-2 pt-1">
-                    {dayData.steps.map((st, idx) => (
-                      <li key={idx} className="text-xs text-slate-200 flex items-start gap-2">
-                        <span className="w-5 h-5 rounded-full bg-amber-400/20 text-amber-300 font-black text-[10px] flex items-center justify-center flex-shrink-0 mt-0.5">
-                          {idx + 1}
-                        </span>
-                        <span>{st}</span>
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </div>
+        {activeTask.kind === 'framework' && (() => {
+          const fwName =
+            typeof dayData?.framework === 'string'
+              ? dayData.framework
+              : dayData?.framework?.name || 'Executive Framing';
+          const fwSteps = Array.isArray(dayData?.framework?.steps)
+            ? dayData.framework.steps
+            : Array.isArray(dayData?.steps)
+              ? dayData.steps
+              : [];
+          const promptText =
+            dayData?.practicePrompt || dayData?.prompt || dayData?.objective || '';
+          const comp = dayData?.managerVsLeader || dayData?.comparison || null;
+          const weakText = comp?.manager || comp?.weak || '';
+          const strongText = comp?.leader || comp?.executive || comp?.strong || '';
 
-              <div className="p-5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-3">
-                <div className="text-xs font-black uppercase tracking-wider text-amber-400">
-                  Manager vs. Executive Shift
-                </div>
-                {dayData?.comparison ? (
-                  <div className="space-y-2.5">
-                    <div className="p-3 rounded-xl bg-rose-950/30 border border-rose-500/30 text-xs text-rose-200">
-                      <strong className="block text-[10px] uppercase text-rose-400 mb-1">Avoid (In-the-Weeds):</strong>
-                      {dayData.comparison.weak || dayData.comparison.manager}
-                    </div>
-                    <div className="p-3 rounded-xl bg-emerald-950/30 border border-emerald-500/30 text-xs text-emerald-200">
-                      <strong className="block text-[10px] uppercase text-emerald-400 mb-1">Deliver (Executive Authority):</strong>
-                      {dayData.comparison.strong || dayData.comparison.executive}
-                    </div>
+          return (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="p-5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-3">
+                  <div className="text-xs font-black uppercase tracking-wider text-amber-400">
+                    Today’s Executive Framework: {fwName}
                   </div>
-                ) : (
-                  <p className="text-xs text-slate-300">
-                    Lead with your Point upfront (1 sentence), give 1 concrete metric or example, and end with a crisp downward-inflection takeaway.
-                  </p>
-                )}
+                  {dayData?.coreInsight && (
+                    <p className="text-xs text-slate-300 leading-relaxed">{dayData.coreInsight}</p>
+                  )}
+                  {promptText && <p className="text-sm font-bold text-white">{promptText}</p>}
+                  {fwSteps.length > 0 && (
+                    <ol className="space-y-2.5 pt-1">
+                      {fwSteps.map((st, idx) => (
+                        <li key={idx} className="text-xs text-slate-200 flex items-start gap-2.5">
+                          <span className="w-5 h-5 rounded-full bg-amber-400/20 text-amber-300 font-black text-[10px] flex items-center justify-center flex-shrink-0 mt-0.5">
+                            {idx + 1}
+                          </span>
+                          <span>
+                            {typeof st === 'string' ? (
+                              st
+                            ) : (
+                              <>
+                                <strong className="text-white block">{st.name}</strong>
+                                <span className="text-slate-300">{st.desc}</span>
+                              </>
+                            )}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </div>
 
-                {activeTask.milestone && onOpenLab && (
-                  <button
-                    onClick={() => onOpenLab('builder')}
-                    className="w-full py-2.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-300 text-xs font-extrabold flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <Sparkles className="w-4 h-4" />
-                    <span>Day 1 Milestone: Open 90s Tell Me About Yourself Builder</span>
-                  </button>
-                )}
+                <div className="p-5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-3">
+                  <div className="text-xs font-black uppercase tracking-wider text-amber-400">
+                    Manager vs. Executive Shift
+                  </div>
+                  {weakText || strongText ? (
+                    <div className="space-y-2.5">
+                      {weakText && (
+                        <div className="p-3 rounded-xl bg-rose-950/30 border border-rose-500/30 text-xs text-rose-200">
+                          <strong className="block text-[10px] uppercase text-rose-400 mb-1">
+                            Avoid (In-the-Weeds):
+                          </strong>
+                          {weakText}
+                        </div>
+                      )}
+                      {strongText && (
+                        <div className="p-3 rounded-xl bg-emerald-950/30 border border-emerald-500/30 text-xs text-emerald-200">
+                          <strong className="block text-[10px] uppercase text-emerald-400 mb-1">
+                            Deliver (Executive Authority):
+                          </strong>
+                          {strongText}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-300">
+                      Lead with your Point upfront (1 sentence), give 1 concrete metric or example, and end with a crisp downward-inflection takeaway.
+                    </p>
+                  )}
+
+                  {activeTask.milestone && onOpenLab && (
+                    <button
+                      onClick={() => onOpenLab('builder')}
+                      className="w-full py-2.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-300 text-xs font-extrabold flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      <span>Day 1 Milestone: Open 90s Tell Me About Yourself Builder</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-300 block">
+                  Optional 30-Second Bullet Scratchpad (Point • Evidence • Takeaway)
+                </label>
+                <textarea
+                  rows={2}
+                  value={prepBullets}
+                  onChange={(e) => setPrepBullets(e.target.value)}
+                  placeholder="Jot 3 short keywords so your brain stays free to focus on voice & articulation in Task 8..."
+                  className="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                />
               </div>
             </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-300 block">
-                Optional 30-Second Bullet Scratchpad (Point • Evidence • Takeaway)
-              </label>
-              <textarea
-                rows={2}
-                value={prepBullets}
-                onChange={(e) => setPrepBullets(e.target.value)}
-                placeholder="Jot 3 short keywords so your brain stays free to focus on voice & articulation in Task 8..."
-                className="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
-              />
-            </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* ----------------- TASK 8: TIMED RECORDING & 5-PILLAR AUDIT -------- */}
         {activeTask.kind === 'record' && (
           <div className="space-y-4">
             <div className="p-4 rounded-2xl bg-amber-400/10 border border-amber-400/30 text-xs text-amber-100">
               <strong className="text-amber-300 uppercase tracking-wider block mb-1">Speaking Prompt:</strong>
-              <span className="text-sm font-bold text-white">{dayData?.prompt}</span>
+              <span className="text-sm font-bold text-white">
+                {dayData?.practicePrompt || dayData?.prompt || dayData?.objective || dayData?.title}
+              </span>
             </div>
 
             {activeTask.milestone && (
