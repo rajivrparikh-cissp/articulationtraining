@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import LipOverlapAnimation from './LipOverlapAnimation';
 import {
   BookOpen,
   Wind,
@@ -466,6 +467,7 @@ export default function ReferenceLibrary({ highContrast = false, fontScale = 1.0
                       {idx + 1}. {drill.title}
                     </div>
                     <p className="text-xs text-slate-300 leading-relaxed">{drill.instruction}</p>
+                    {drill.title === 'Alternating Lip Overlap' && <LipOverlapAnimation />}
                     {drill.tokens && (
                       <div className="mt-3 space-y-1.5">
                         {drill.tokens.map((line) => (
