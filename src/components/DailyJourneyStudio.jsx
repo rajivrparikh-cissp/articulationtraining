@@ -40,6 +40,7 @@ import { analyzeTranscript, soundEngine } from '../utils/audioUtils';
 import { streamExecutiveAudit } from '../utils/ollamaClient';
 import { getActiveLlmProvider } from '../utils/llmClient';
 import LipOverlapAnimation from './LipOverlapAnimation';
+import PalateFoldAnimation from './PalateFoldAnimation';
 
 export default function DailyJourneyStudio({
   dayData,
@@ -794,6 +795,7 @@ export default function DailyJourneyStudio({
                   <h4 className="text-sm font-extrabold text-white">{drill.title}</h4>
                   <p className="text-xs text-slate-300 leading-relaxed">{drill.instruction}</p>
                   {drill.title === 'Alternating Lip Overlap' && <LipOverlapAnimation />}
+                  {drill.title === 'Palate Fold & Outward Stretch' && <PalateFoldAnimation />}
                   {Array.isArray(drill.tokens) && drill.tokens.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {drill.tokens.slice(0, 4).map((tok, ti) => (
