@@ -4,13 +4,14 @@ import { getMicrophoneStream } from '../utils/useAudioDevices';
 import {
   saveAudioRecording,
   getAudioRecording,
-  deleteAudioRecording
+  deleteAudioRecording,
+  buildAudioSlotKey
 } from '../utils/audioStorage';
 
 const BENCHMARK_PASSAGE =
   '“Across twenty-five years of enterprise technology and cyber security leadership, I have learned that speed without resilience is borrowed risk. When we pair automated verification harnesses with disciplined governance, teams deliver faster, regulatory audits become effortless, and customers trust every single transaction.”';
 
-export default function BaselineAudioComparison({ selectedDeviceId = '' }) {
+export default function BaselineAudioComparison({ selectedDeviceId = '', userScope = 'guest' }) {
   const [recordings, setRecordings] = useState({ before: null, after: null });
   const [urls, setUrls] = useState({ before: null, after: null });
   const [activeSlot, setActiveSlot] = useState(null); // 'before' | 'after' | null
@@ -30,8 +31,8 @@ export default function BaselineAudioComparison({ selectedDeviceId = '' }) {
 
     async function loadSaved() {
       const [beforeRec, afterRec] = await Promise.all([
-        getAudioRecording('before'),
-        getAudioRecording('after')
+        getAudioRecording(buildAudioSlotKey(userScope, 'before')),
+        getAudioRecording(buildAudioSlotKey(userScope, 'after'))
       ]);
       if (!mounted) return;
 
@@ -55,7 +56,7 @@ export default function BaselineAudioComparison({ selectedDeviceId = '' }) {
       if (timerRef.current) clearInterval(timerRef.current);
       if (streamRef.current) streamRef.current.getTracks().forEach((t) => t.stop());
     };
-  }, []);
+  }, [userScope]);
 
   const startRecording = async (slot) => {
     setError('');
@@ -77,7 +78,7 @@ export default function BaselineAudioComparison({ selectedDeviceId = '' }) {
       recorder.onstop = async () => {
         const mimeType = recorder.mimeType || 'audio/webm';
         const blob = new Blob(chunksRef.current, { type: mimeType });
-        const saved = await saveAudioRecording(slot, blob, elapsedRef.current);
+        const saved = await saveAudioRecording(buildAudioSlotKey(userScope, slot), blob, elapsedRef.current);
 
         setUrls((prev) => {
           if (prev[slot]) URL.revokeObjectURL(prev[slot]);
@@ -114,7 +115,7 @@ export default function BaselineAudioComparison({ selectedDeviceId = '' }) {
   };
 
   const handleDelete = async (slot) => {
-    await deleteAudioRecording(slot);
+    await deleteAudioRecording(buildAudioSlotKey(userScope, slot));
     setUrls((prev) => {
       if (prev[slot]) URL.revokeObjectURL(prev[slot]);
       return { ...prev, [slot]: null };

@@ -28,6 +28,8 @@ googleProvider.setCustomParameters({ prompt: 'select_account' });
 // Keys synchronized per signed-in user (LLM API keys remain strictly local & private!)
 const SYNCED_PROGRESS_KEYS = [
   'exec_voice_completed_days_v1',
+  'exec_voice_completed_days_by_track_v2',
+  'exec_voice_daily_tasks_v2',
   'exec_voice_streak_v1',
   'exec_voice_last_practice_v1',
   'exec_voice_saved_scripts_v1',
@@ -37,13 +39,17 @@ const SYNCED_PROGRESS_KEYS = [
   'exec_voice_mastered_words_v1',
   'exec_voice_quiz_history_v1',
   'exec_voice_custom_vocab_v1',
+  'exec_voice_vocab_practice_v1',
   'exec_voice_mastered_twisters_v1',
   'exec_voice_speech_profile_v1',
   'exec_voice_five_foundations_v1',
   'exec_voice_personal_plan_v1',
   'exec_voice_onboarding_seen_v1',
   'exec_voice_curriculum_track_v1',
-  'exec_voice_theme_mode_v1'
+  'exec_voice_theme_mode_v1',
+  'exec_voice_au_sp_report_v1',
+  'exec_voice_custom_roles_v1',
+  'exec_voice_active_profile_id_v1'
 ];
 
 const USER_LOCAL_SNAPSHOT_PREFIX = 'exec_voice_uid_snapshot_';
@@ -83,6 +89,22 @@ export function applyProgressSnapshotToLocal(snapshot, clearMissing = true) {
         localStorage.removeItem(key);
       }
     });
+  } catch {
+    // ignore
+  }
+}
+
+export function clearSensitiveLocalSessionData() {
+  try {
+    localStorage.removeItem('exec_voice_llm_config_v1');
+    const keysToRemove = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(USER_LOCAL_SNAPSHOT_PREFIX)) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach((k) => localStorage.removeItem(k));
   } catch {
     // ignore
   }

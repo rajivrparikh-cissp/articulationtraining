@@ -16,6 +16,27 @@ const ALLOWED_LLM_HOSTS = new Set([
   'open.bigmodel.cn'
 ])
 
+const MAX_PROXY_BODY_BYTES = 25 * 1024 * 1024
+const ALLOWED_UPSTREAM_HEADERS = new Set([
+  'authorization',
+  'x-api-key',
+  'x-goog-api-key',
+  'anthropic-version',
+  'accept'
+])
+
+function sanitizeUpstreamHeaders(rawHeaders) {
+  const safe = {}
+  if (!rawHeaders || typeof rawHeaders !== 'object') return safe
+  for (const [k, v] of Object.entries(rawHeaders)) {
+    const lower = String(k).toLowerCase()
+    if (ALLOWED_UPSTREAM_HEADERS.has(lower) && typeof v === 'string') {
+      safe[lower] = v
+    }
+  }
+  return safe
+}
+
 function llmProxyPlugin() {
   return {
     name: 'executive-voice-llm-proxy',
@@ -27,8 +48,22 @@ function llmProxyPlugin() {
           return
         }
         const chunks = []
-        req.on('data', (c) => chunks.push(c))
+        let totalBytes = 0
+        let aborted = false
+        req.on('data', (c) => {
+          totalBytes += c.length
+          if (totalBytes > MAX_PROXY_BODY_BYTES) {
+            aborted = true
+            res.statusCode = 413
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ error: 'Payload exceeds 25 MB limit.' }))
+            req.destroy()
+            return
+          }
+          chunks.push(c)
+        })
         req.on('end', () => {
+          if (aborted) return
           try {
             const { targetUrl, method = 'POST', headers = {}, body } = JSON.parse(Buffer.concat(chunks).toString('utf8'))
             const upstreamMethod = String(method || 'POST').toUpperCase()
@@ -49,16 +84,17 @@ function llmProxyPlugin() {
                   ? body
                   : JSON.stringify(body || {})
                 : null
+            const safeHeaders = sanitizeUpstreamHeaders(headers)
             const outHeaders =
               upstreamMethod === 'POST'
                 ? {
+                    ...safeHeaders,
                     'Content-Type': 'application/json',
-                    'Content-Length': Buffer.byteLength(payloadString),
-                    ...headers
+                    'Content-Length': Buffer.byteLength(payloadString)
                   }
                 : {
                     Accept: 'application/json',
-                    ...headers
+                    ...safeHeaders
                   }
             const upstreamReq = https.request(
               {

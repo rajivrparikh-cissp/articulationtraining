@@ -36,6 +36,7 @@ export default function ProgressDashboard({
   onSelectDay, 
   totalMinutes,
   selectedDeviceId = '',
+  userScope = 'guest',
   curriculum = CURRICULUM,
   weeksMeta = WEEKS_META,
   activeTrack = 'executive',
@@ -304,7 +305,7 @@ export default function ProgressDashboard({
       </div>
 
       {/* Before/After Baseline Audio Comparison Studio */}
-      <BaselineAudioComparison selectedDeviceId={selectedDeviceId} />
+      <BaselineAudioComparison selectedDeviceId={selectedDeviceId} userScope={userScope} />
 
       {/* Dual-Track Switcher Bar */}
       {onSwitchTrack && (

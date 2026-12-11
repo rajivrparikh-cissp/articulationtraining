@@ -32,9 +32,11 @@ import {
   pushUserProgressToCloud,
   collectLocalProgressSnapshot,
   applyProgressSnapshotToLocal,
+  clearSensitiveLocalSessionData,
   getUserLocalSnapshot,
   saveUserLocalSnapshot
 } from './utils/firebaseAuth';
+import { clearAllAudioRecordings } from './utils/audioStorage';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('journey');
@@ -94,6 +96,7 @@ export default function App() {
     setCompletedDays(getCompletedDays(track));
     setTotalMinutes(getTotalMinutes());
     setPersonalPlan(getPersonalPlan());
+    setActiveProfile(getActiveProfile());
   };
 
   const syncCurrentUserToCloud = async (targetUser = authUser) => {
@@ -136,6 +139,10 @@ export default function App() {
           const localSnap = getUserLocalSnapshot(user.uid);
           if (localSnap && Object.keys(localSnap).length > 0) {
             applyProgressSnapshotToLocal(localSnap, true);
+            refreshLocalStateFromStorage();
+          } else {
+            // Isolate brand-new user from any leftover guest/previous-user local state
+            applyProgressSnapshotToLocal({}, true);
             refreshLocalStateFromStorage();
           }
           // Seed cloud profile for this newly signed-in user
@@ -195,9 +202,12 @@ export default function App() {
         await pushUserProgressToCloud(authUser, snap);
       }
       await signOutGoogle();
-      // Reset active workspace to clean guest state so next user starts isolated
+      // Reset active workspace to clean isolated guest state (progress, LLM keys, snapshots, IndexedDB audio)
       applyProgressSnapshotToLocal({}, true);
-      refreshLocalStateFromStorage();
+      clearSensitiveLocalSessionData();
+      await clearAllAudioRecordings();
+      refreshLocalStateFromStorage('executive');
+      setLlmConfigVersion((v) => v + 1);
       setUserSessionKey(`guest-${Date.now()}`);
     } catch (err) {
       setAuthError(err?.message || 'Unable to sign out right now.');
@@ -328,6 +338,7 @@ export default function App() {
             onSelectDay={handleDaySelect}
             totalMinutes={totalMinutes}
             selectedDeviceId={audioDevices.selectedDeviceId}
+            userScope={authUser?.uid || 'guest'}
             curriculum={activeCurriculum}
             weeksMeta={activeWeeksMeta}
             activeTrack={activeTrack}

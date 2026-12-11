@@ -466,23 +466,50 @@ export function toggleEmotionPracticed(emotionId) {
 }
 
 // ==============================================================================
-// Full Local-First JSON Backup & Restore Portability
+// Full Local-First JSON Backup & Restore Portability (Allowlisted Progress Only)
+// Explicitly excludes LLM API keys (exec_voice_llm_config_v1) and per-UID snapshots
 // ==============================================================================
+
+const ALLOWED_BACKUP_KEYS = new Set([
+  STORAGE_KEYS.COMPLETED_DAYS,
+  STORAGE_KEYS.COMPLETED_DAYS_BY_TRACK,
+  STORAGE_KEYS.DAILY_TASKS,
+  STORAGE_KEYS.STREAK,
+  STORAGE_KEYS.LAST_PRACTICE,
+  STORAGE_KEYS.SAVED_SCRIPTS,
+  STORAGE_KEYS.TOTAL_MINUTES,
+  STORAGE_KEYS.DAY_NOTES,
+  STORAGE_KEYS.USER_PROFILE,
+  VOCAB_KEYS.MASTERED_WORDS,
+  VOCAB_KEYS.QUIZ_HISTORY,
+  VOCAB_KEYS.CUSTOM_VOCAB,
+  VOCAB_KEYS.DAILY_PRACTICE,
+  REF_KEYS.MASTERED_TWISTERS,
+  REF_KEYS.SPEECH_PROFILE,
+  FOUNDATIONS_KEY,
+  'exec_voice_personal_plan_v1',
+  'exec_voice_onboarding_seen_v1',
+  'exec_voice_curriculum_track_v1',
+  'exec_voice_theme_mode_v1',
+  'exec_voice_au_sp_report_v1',
+  'exec_voice_custom_roles_v1',
+  'exec_voice_active_profile_id_v1'
+]);
 
 export function exportAllProgressJson() {
   const payload = {
     app: 'ExecutiveVoice',
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     data: {}
   };
   try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key && key.startsWith('exec_voice_')) {
-        payload.data[key] = localStorage.getItem(key);
+    ALLOWED_BACKUP_KEYS.forEach((key) => {
+      const val = localStorage.getItem(key);
+      if (val !== null) {
+        payload.data[key] = val;
       }
-    }
+    });
   } catch {
     // ignore
   }
@@ -497,7 +524,7 @@ export function importAllProgressJson(jsonString) {
     }
     let count = 0;
     Object.entries(parsed.data).forEach(([key, val]) => {
-      if (key.startsWith('exec_voice_') && typeof val === 'string') {
+      if (ALLOWED_BACKUP_KEYS.has(key) && typeof val === 'string') {
         localStorage.setItem(key, val);
         count++;
       }

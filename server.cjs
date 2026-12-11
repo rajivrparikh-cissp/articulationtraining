@@ -25,6 +25,32 @@ const ALLOWED_LLM_HOSTS = new Set([
 
 const MAX_PROXY_BODY_BYTES = 25 * 1024 * 1024; // 25 MB for audio uploads
 
+const ALLOWED_UPSTREAM_HEADERS = new Set([
+  'authorization',
+  'x-api-key',
+  'x-goog-api-key',
+  'anthropic-version',
+  'accept'
+]);
+
+function sanitizeUpstreamHeaders(rawHeaders) {
+  const safe = {};
+  if (!rawHeaders || typeof rawHeaders !== 'object') return safe;
+  for (const [k, v] of Object.entries(rawHeaders)) {
+    const lower = String(k).toLowerCase();
+    if (ALLOWED_UPSTREAM_HEADERS.has(lower) && typeof v === 'string') {
+      safe[lower] = v;
+    }
+  }
+  return safe;
+}
+
+const ALLOWED_OLLAMA_ROUTES = [
+  { method: 'GET', path: '/api/tags' },
+  { method: 'POST', path: '/api/chat' },
+  { method: 'POST', path: '/api/generate' }
+];
+
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
@@ -292,16 +318,17 @@ function handleLlmProxy(req, res) {
             : JSON.stringify(body || {})
           : null;
 
+      const safeCallerHeaders = sanitizeUpstreamHeaders(headers);
       const outHeaders =
         upstreamMethod === 'POST'
           ? {
+              ...safeCallerHeaders,
               'Content-Type': 'application/json',
-              'Content-Length': Buffer.byteLength(payloadString),
-              ...headers
+              'Content-Length': Buffer.byteLength(payloadString)
             }
           : {
               Accept: 'application/json',
-              ...headers
+              ...safeCallerHeaders
             };
 
       const upstreamReq = https.request(
@@ -349,17 +376,52 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // 2. Proxy /api/ollama to local Ollama runtime (127.0.0.1:11434)
+  // 2. Hardened proxy /api/ollama to local Ollama runtime (127.0.0.1:11434)
   if (req.url.startsWith('/api/ollama')) {
-    const targetPath = req.url.replace(/^\/api\/ollama/, '') || '/';
-    const proxyHeaders = { ...req.headers, host: '127.0.0.1:11434' };
+    // Reject cross-origin browser requests to prevent CSRF against local Ollama
+    const origin = req.headers.origin;
+    const host = req.headers.host;
+    if (origin && host) {
+      try {
+        const originHost = new URL(origin).host;
+        if (originHost !== host) {
+          res.writeHead(403, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Cross-origin requests to /api/ollama are forbidden.' }));
+          return;
+        }
+      } catch {
+        res.writeHead(403, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Invalid Origin header.' }));
+        return;
+      }
+    }
+
+    const rawSubPath = (req.url.replace(/^\/api\/ollama/, '') || '/').split('?')[0];
+    const reqMethod = String(req.method || 'GET').toUpperCase();
+    const isAllowedRoute = ALLOWED_OLLAMA_ROUTES.some(
+      (r) => r.method === reqMethod && r.path === rawSubPath
+    );
+    if (!isAllowedRoute) {
+      res.writeHead(403, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: `Ollama endpoint or method not permitted: ${reqMethod} ${rawSubPath}` }));
+      return;
+    }
+
+    const proxyHeaders = {
+      host: '127.0.0.1:11434',
+      'content-type': req.headers['content-type'] || 'application/json',
+      accept: 'application/json'
+    };
+    if (req.headers['content-length']) {
+      proxyHeaders['content-length'] = req.headers['content-length'];
+    }
 
     const proxyReq = http.request(
       {
         hostname: '127.0.0.1',
         port: 11434,
-        path: targetPath,
-        method: req.method,
+        path: rawSubPath,
+        method: reqMethod,
         headers: proxyHeaders
       },
       (proxyRes) => {
@@ -377,13 +439,29 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // 3. Serve static SPA files
-  const urlPath = req.url.split('?')[0];
-  let filePath = path.join(DIST_DIR, urlPath);
+  // 3. Serve static SPA files (hardened against path traversal)
+  let decodedPath = '/';
+  try {
+    decodedPath = decodeURIComponent(req.url.split('?')[0]);
+  } catch {
+    res.writeHead(400, { 'Content-Type': 'text/plain' });
+    res.end('Bad Request');
+    return;
+  }
+
+  const resolvedDist = path.resolve(DIST_DIR);
+  const candidatePath = path.resolve(resolvedDist, '.' + (decodedPath.startsWith('/') ? decodedPath : '/' + decodedPath));
+  if (candidatePath !== resolvedDist && !candidatePath.startsWith(resolvedDist + path.sep)) {
+    res.writeHead(403, { 'Content-Type': 'text/plain' });
+    res.end('Forbidden');
+    return;
+  }
+
+  let filePath = candidatePath;
 
   // Fallback to index.html for SPA client-side routing
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-    filePath = path.join(DIST_DIR, 'index.html');
+    filePath = path.join(resolvedDist, 'index.html');
   }
 
   const ext = path.extname(filePath).toLowerCase();
@@ -403,6 +481,7 @@ const server = http.createServer((req, res) => {
   });
 });
 
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`🎙️ ExecutiveVoice Production Server listening on http://0.0.0.0:${PORT}`);
+const LISTEN_HOST = process.env.HOST || (process.env.K_SERVICE || process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1');
+server.listen(PORT, LISTEN_HOST, () => {
+  console.log(`🎙️ ExecutiveVoice Server listening on http://${LISTEN_HOST}:${PORT}`);
 });

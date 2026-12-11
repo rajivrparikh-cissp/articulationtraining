@@ -54,12 +54,30 @@ export async function getAudioRecording(slot) {
   }
 }
 
+export function buildAudioSlotKey(userScope = 'guest', slot = 'before') {
+  return `${userScope || 'guest'}:${slot}`;
+}
+
 export async function deleteAudioRecording(slot) {
   try {
     const db = await openDb();
     return await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       tx.objectStore(STORE_NAME).delete(slot);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    return false;
+  }
+}
+
+export async function clearAllAudioRecordings() {
+  try {
+    const db = await openDb();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).clear();
       tx.oncomplete = () => resolve(true);
       tx.onerror = () => reject(tx.error);
     });
